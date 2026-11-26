@@ -77,7 +77,7 @@ A complete demo for both presets is in the playground at `/#/pro-schema`, coveri
 
 ## API
 
-Detail forms use the following options and return values of `useTableEdit` / `useTableEditable`; for the rest, see [Editing](/en/guide/editing#api).
+The following lists the options and return values used by the detail scenarios on this page. All row editing APIs are collected in the [complete useTableEdit API](/en/guide/editing#api); for column controls and integration, see the [useTableEditable API](/en/guide/editable-columns#api).
 
 ### Options
 

@@ -1,6 +1,6 @@
 # Schema 查询区与轻量筛选
 
-`VTableQuery` 根据 `fields` 或 `columns` 生成查询控件，可放在表格上方或独立使用。[`useTableQuery`](/guide/query) 管理草稿、参数转换、提交和重置。
+`VTableQuery` 根据 `fields` 或 `columns` 生成查询控件，可放在表格上方或独立使用。`useTableQuery` 管理草稿、参数转换、提交和重置；它的完整选项、状态和方法集中在 [useTableQuery API](/guide/query#api)。
 
 | 模式        | 使用方式                             | 交互                              |
 | ----------- | ------------------------------------ | --------------------------------- |
@@ -278,9 +278,29 @@ const FieldControl = ({ field, control }: TableQueryFieldSlotProps<Values>) => {
 
 ## 查询状态与请求
 
-通过 `useTableQuery({ onSubmit, onReset })` 连接请求。使用 `useTableRequest` 时，可分别接入 `request.submit` 和 `request.reset`。`submitted` 和 `reset` 事件用于读取操作结果。直接修改 `query.draft` 可以同步调整多个条件，再调用组件的 `submit()` 一次提交。
+通过 `useTableQuery({ onSubmit, onReset })` 连接请求。使用 `useTableRequest` 时，可分别接入 `request.submit` 和 `request.reset`。直接修改 `query.draft.value` 可以同步调整多个条件，再调用组件实例的 `submit()` 一次提交。
 
-组件实例提供 `submit()`、`reset()` 和 `cancel()`。前两个方法返回 `Promise<boolean>`，`cancel()` 取消组件宿主校验，草稿可以继续编辑。已经发出的服务端请求由 `useTableRequest` 管理。
+### 组件方法与查询状态方法 {#submission-entry-points}
+
+使用 `VTableQuery` 的校验和字段显示规则时，页面按钮与程序调用都通过组件 ref 进入查询流程。
+
+| 调用入口                           | 执行流程                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `queryForm.value?.submit()`        | 按当前字段可见性和 `preserve` 确定省略字段，再校验宿主表单并执行自定义 `validate`。校验通过后调用 `query.submit()`。             |
+| `queryForm.value?.reset()`         | 先恢复默认草稿，再按此时的字段可见性和 `preserve` 确定省略字段。清除宿主校验提示并通过自定义 `validate` 后调用 `query.reset()`。 |
+| `query.submit()` / `query.reset()` | 执行 `useTableQuery` 的参数转换和 `onSubmit` / `onReset` 回调。直接调用时，业务负责校验并通过 `omitFields` 指定要省略的字段。    |
+
+设置 `preserve: false` 后，如果用户在异步校验期间展开 QueryFilter，本次请求仍会省略校验开始时已折叠的字段。重复调用同一个正在等待的组件方法会共享结果。查询状态方法完成且操作仍有效时，组件会发出 `submitted` 或 `reset` 事件。
+
+下面通过 `TableQueryInstance` 获取组件方法。先保持关键词为空并点击“从页面按钮查询”：组件返回 `false`，提交回调和组件事件的次数保持不变。输入非空关键词后再次查询，提交回调和 `submitted` 事件各执行一次；`preserve: false` 会从提交参数中省略隐藏的 `internal` 字段。重置恢复空关键词，再由自定义 `validate` 阻止提交。
+
+<Demo src="query/submit-entry">
+
+<<< @/demos/query/submit-entry.vue
+
+</Demo>
+
+组件实例的 `submit()` 和 `reset()` 返回 `Promise<boolean>`。组件校验失败会直接返回 `false`，且不触发 `submitted` / `reset` 事件；这两个事件在查询状态方法完成且操作仍有效后触发，参数表示本次转换和回调是否成功。网络请求结果仍需读取请求管理器的状态。`cancel()` 取消等待中的组件层任务，保留草稿供继续编辑；已经发出的业务请求由 `useTableRequest` 或业务请求管理器取消。
 
 ## 字典、依赖与业务控件
 
@@ -303,6 +323,8 @@ const fields = [{ name: 'team', label: '团队', valueType: 'select', dictionary
 
 ## API
 
+`useTableQuery` 的完整配置与返回值见 [useTableQuery API](/guide/query#api)。本页介绍 `VTableQuery` 组件；程序调用先查看[组件方法与查询状态方法](#submission-entry-points)。
+
 ### VTableQuery Props
 
 <!-- @api: reference schema-query-props -->
@@ -314,6 +336,16 @@ const fields = [{ name: 'team', label: '团队', valueType: 'select', dictionary
 ### VTableQuery Slots
 
 <!-- @api: reference schema-query-slots -->
+
+### VTableQuery Events
+
+<!-- @api: reference schema-query-events -->
+
+### VTableQuery 实例方法
+
+通过 `ref<TableQueryInstance>()` 调用；完整接入示例见[组件方法与查询状态方法](#submission-entry-points)。
+
+<!-- @api: reference schema-query-instance -->
 
 ## 主题与布局
 

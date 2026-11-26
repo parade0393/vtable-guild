@@ -1,6 +1,6 @@
 # Schema query area and light filtering
 
-`VTableQuery` generates query controls from `fields` or `columns`. Place it above a table or use it on its own. [`useTableQuery`](/en/guide/query) manages the draft, parameter transforms, submission and reset.
+`VTableQuery` generates query controls from `fields` or `columns`. Place it above a table or use it on its own. `useTableQuery` manages the draft, parameter transforms, submission and reset; its complete options, state and methods are listed in the [useTableQuery API](/en/guide/query#api).
 
 | Mode        | How to use it                           | Interaction                                          |
 | ----------- | --------------------------------------- | ---------------------------------------------------- |
@@ -283,9 +283,29 @@ Query rules and editing rules are provided separately, and query fields do not i
 
 ## Query state and requests
 
-Connect requests through `useTableQuery({ onSubmit, onReset })`. With `useTableRequest`, pass `request.submit` and `request.reset` respectively. Use the `submitted` and `reset` events to observe the result. To update several fields together, edit `query.draft` and then call the component's `submit()` once.
+Connect requests through `useTableQuery({ onSubmit, onReset })`. With `useTableRequest`, pass `request.submit` and `request.reset` respectively. To update several fields together, edit `query.draft.value` and then call the component instance's `submit()` once.
 
-The component instance exposes `submit()`, `reset()` and `cancel()`. The first two return `Promise<boolean>`. The last cancels host validation and keeps the draft editable. `useTableRequest` manages requests already sent to the server.
+### Component methods and query state methods {#submission-entry-points}
+
+When using `VTableQuery` validation and field visibility rules, call the component ref from both page buttons and application code.
+
+| Entry point                        | Flow                                                                                                                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `queryForm.value?.submit()`        | Uses current field visibility and `preserve` to determine which fields to omit, then runs host form validation and custom `validate`. Calls `query.submit()` when validation passes.                                          |
+| `queryForm.value?.reset()`         | Restores the default draft, then captures which fields to omit using their visibility at that point and `preserve`. Clears host validation messages and runs custom `validate`. Calls `query.reset()` when validation passes. |
+| `query.submit()` / `query.reset()` | Runs the `useTableQuery` parameter transforms and the `onSubmit` or `onReset` callback. When calling these methods directly, the application handles validation and can specify fields to omit with `omitFields`.             |
+
+With `preserve: false`, expanding a QueryFilter while async validation is pending still leaves the previously collapsed fields out of that request. Repeated calls to the same pending component method share a result. The component emits `submitted` or `reset` when the query state method finishes and the operation is still current.
+
+Use `TableQueryInstance` to access the component methods below. Leave the keyword empty and click "Search from a page button": the component returns `false`, and the submission callback and component event counts stay unchanged. Enter a non-empty keyword and search again to invoke the callback and emit `submitted` once each. `preserve: false` omits the hidden `internal` field from the params. Reset restores the empty keyword, and custom `validate` prevents submission again.
+
+<Demo src="query/submit-entry">
+
+<<< @/demos/query/submit-entry.vue
+
+</Demo>
+
+The component instance's `submit()` and `reset()` return `Promise<boolean>`. Failed component validation returns `false` directly and emits no `submitted` / `reset` event. These events are emitted after the query state method finishes while the operation remains current; their payload reports transform and callback success. Read network results from the request manager's state. `cancel()` cancels a pending component operation and retains the draft for further editing; requests already sent by the application are cancelled through `useTableRequest` or the application request manager.
 
 ## Dictionaries, dependencies and application controls
 
@@ -308,6 +328,8 @@ The `actions` slot receives `{ submit, reset, submitting, collapsed, toggleColla
 
 ## API
 
+See the [useTableQuery API](/en/guide/query#api) for the composable's complete options and return value. This page covers the `VTableQuery` component; before calling it from application code, read [Component methods and query state methods](#submission-entry-points).
+
 ### VTableQuery Props
 
 <!-- @api: reference schema-query-props -->
@@ -319,6 +341,16 @@ The `actions` slot receives `{ submit, reset, submitting, collapsed, toggleColla
 ### VTableQuery Slots
 
 <!-- @api: reference schema-query-slots -->
+
+### VTableQuery Events
+
+<!-- @api: reference schema-query-events -->
+
+### VTableQuery instance methods
+
+Call these methods through `ref<TableQueryInstance>()`; see [Component methods and query state methods](#submission-entry-points) for the full example.
+
+<!-- @api: reference schema-query-instance -->
 
 ## Theming and layout
 

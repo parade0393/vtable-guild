@@ -51,7 +51,7 @@ export interface UseTableEditOptions<TRecord extends object> {
   dataSource?: MaybeRefOrGetter<readonly TRecord[]>
   /** Commit notifications only; draft keystrokes never write back into the source. */
   onChange?: (records: TRecord[]) => void
-  /** Convert a source record once when opening its editor. */
+  /** Convert a record when editing starts and when validateAll() validates a row without a draft. */
   toDraft?: (record: TRecord, context: TableEditDraftContext<TRecord>) => TRecord
   /** Convert an editor snapshot when saving or obtaining submitted values. */
   toValue?: (draft: TRecord, context: TableEditContext<TRecord>) => TRecord
@@ -64,7 +64,10 @@ export interface UseTableEditOptions<TRecord extends object> {
     draft: TRecord,
     context: TableEditContext<TRecord>,
   ) => TableEditValidationErrors | void | Promise<TableEditValidationErrors | void>
-  /** Return a canonical record, true/void to accept, or false to keep editing. Business updates dataSource. */
+  /**
+   * Return a canonical record, true/void to accept the submitted value, or false to keep editing.
+   * With dataSource and onChange, return the saved record here and update the source in onChange.
+   */
   onSave?: (
     draft: TRecord,
     context: TableEditContext<TRecord>,

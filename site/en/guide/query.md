@@ -4,6 +4,8 @@ Generate query controls from a schema or column configuration with the responsiv
 
 `useTableQuery` gives an existing form a draft, a submitted snapshot, field transforms and the expand / collapse state. Inputs, date ranges and layout keep using the Ant Design Vue or Element Plus your project already integrates; the composable does not generate a form from columns.
 
+This page lists the [complete useTableQuery API](#api). When using `VTableQuery`, call `submit()` / `reset()` through the component ref from query buttons and application code to apply validation and `preserve` field processing. See [Component methods and query state methods](/en/guide/schema-query#submission-entry-points) for the comparison and a calling example.
+
 The query interaction is aligned with the [Ant Design ProTable search form](https://github.com/ant-design/pro-components/blob/master/site/components/table.md): input changes do not query on their own, and every click on search or reset sends a request; field transforms correspond to `search.transform`, whole-request transforms keep using `useTableRequest.beforeSearchSubmit`, and the expanded state corresponds to `collapsed / onCollapse`. Here the form state is split out into a Vue composable, while the controls and form validation are left to the host UI library.
 
 The example below uses native inputs so that the docs site does not depend on a whole extra UI library. In a real project you can replace `input` with `a-input` / `el-input` and the range field with the host DatePicker; just bind the same `draft` and submit methods. The two presets do not need different data protocols.
@@ -75,7 +77,7 @@ When created inside a component `setup` or an `effectScope`, disposing the scope
 
 <!-- @api: reference query-return -->
 
-When validation is needed, call the host form's validate first, then call `submit()` once it succeeds.
+When the application builds its own form, call the host form's `validate` first, then `query.submit()` once it succeeds. When using the host validation, custom `validate` or `preserve` settings of `VTableQuery`, call [`submit()` through the component ref](/en/guide/schema-query#submission-entry-points); the component completes those steps before calling the query state method.
 
 ## Type Declarations
 

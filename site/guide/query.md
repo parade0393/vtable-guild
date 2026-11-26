@@ -4,6 +4,8 @@
 
 `useTableQuery` 为已有表单提供草稿、提交快照、字段转换与展开收起状态。输入框、日期范围和布局继续使用项目已经集成的 Ant Design Vue 或 Element Plus；组合式函数不会从 columns 自动生成表单。
 
+本页集中列出 [useTableQuery 完整 API](#api)。使用 `VTableQuery` 时，查询按钮和程序调用通过组件 ref 的 `submit()` / `reset()` 执行校验与 `preserve` 字段处理；两组同名方法的对比和调用示例见[组件方法与查询状态方法](/guide/schema-query#submission-entry-points)。
+
 查询交互对齐 [Ant Design ProTable 搜索表单](https://github.com/ant-design/pro-components/blob/master/site/components/table.md)：输入变化不会自行查询，每次点击搜索或重置均发起请求；字段转换对应 `search.transform`，整体请求转换继续使用 `useTableRequest.beforeSearchSubmit`，展开状态对应 `collapsed / onCollapse`。这里将表单状态拆成 Vue 组合式函数，控件和表单校验交给宿主 UI 库。
 
 下例为避免文档站额外依赖整套 UI 库，使用原生输入框。实际项目可将 `input` 替换成 `a-input` / `el-input`、将范围字段替换成宿主 DatePicker；绑定相同的 `draft` 和提交方法即可，两套预设不需要不同的数据协议。
@@ -75,7 +77,7 @@ const query = useTableQuery<FormValues, Params>({
 
 <!-- @api: reference query-return -->
 
-需要校验时，先调用宿主表单的 validate，成功后再调用 `submit()`。
+业务自己组织表单时，先调用宿主表单的 `validate`，成功后再调用 `query.submit()`。使用 `VTableQuery` 的宿主校验、自定义 `validate` 或 `preserve` 配置时，调用[组件 ref 的 `submit()`](/guide/schema-query#submission-entry-points)，由组件完成这些步骤后进入查询状态方法。
 
 ## Type Declarations
 

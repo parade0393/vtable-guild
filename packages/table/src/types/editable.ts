@@ -24,7 +24,7 @@ export interface TableColumnEditor<TRecord extends object> {
     | ((context: TableEditableFieldContext<TRecord>) => Record<string, unknown>)
   options?: MaybeRefOrGetter<readonly TableDictionaryOption[]>
   dictionary?: TableDictionaryBinding
-  /** Once when starting an editor, never on each render. */
+  /** Convert the field when editing starts and when validateAll() validates a row without a draft. */
   convertValue?: (value: unknown, context: TableEditableFieldContext<TRecord>) => unknown
   /** Applied to a draft snapshot for saving/getValues, without rewriting the editor value. */
   transform?: (value: unknown, context: TableEditableFieldContext<TRecord>) => unknown

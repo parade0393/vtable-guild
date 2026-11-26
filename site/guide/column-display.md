@@ -97,10 +97,10 @@ const { columns, state, setState, reset, restore, save } = useColumnState(baseCo
 
 ### 存储、版本与恢复
 
-- 配置 `storageKey` 后，偏好变化时自动写入存储，并在 `onMounted` 时读取，服务端渲染时不读取。`storageType` 可选 `localStorage` / `sessionStorage`，也可传入实现同步 `getItem / setItem / removeItem` 的 `storage`。未配置 `storageKey` 时不读写任何存储。
-- `version` 默认为 `1`，随偏好一起写入。读取时版本不一致，会忽略已保存的偏好，按源定义和 `defaultValue` 显示。
+- 配置 `storageKey` 后，偏好变化时自动写入存储。在组件 `setup` 中创建时，挂载后读取；组件外创建时立即尝试恢复。未提供自定义 `storage` 的服务端环境没有浏览器存储可读取。`storageType` 可选 `localStorage` / `sessionStorage`，也可传入实现同步 `getItem / setItem / removeItem` 的 `storage`。未配置 `storageKey` 时不读写任何存储。
+- `version` 默认为 `1`，随偏好一起写入。首次加载时，若版本不匹配，表格使用源列定义和 `defaultValue`。
 - 源定义增删列不需要升级 `version`：新增列使用源定义，删除的列被忽略。但已保存偏好的用户会看到新增列排在所在固定区域的末尾。希望新列出现在定义的位置，或修改了默认的显隐、固定、顺序并希望所有人看到新默认时，再升级 `version`；升级会丢弃所有用户已保存的偏好。
-- `restore` 从存储重新读取偏好，挂载时已自动调用一次；没有存储或版本不一致时保持当前偏好。其他标签页修改了同一份偏好时，可在 `window` 的 `storage` 事件中调用它同步。
+- 初始化或挂载时会自动调用一次 `restore()`。存储项缺失、读取或 JSON 解析失败、版本不匹配时，当前偏好保持不变。版本匹配时会以 `defaultValue` 为基础应用存储中的列偏好。例如，默认版本下读取到 `{"version":1,"state":null}` 时，当前偏好会被默认偏好替换。其他标签页更新同一存储项后，可在 `window` 的 `storage` 事件中调用 `restore()` 同步。
 - `save` 把当前偏好写入存储。偏好变化和 `reset` 都会自动保存，通常不需要手动调用；升级 `version` 后，旧数据要等到用户下次修改偏好才会被覆盖，想立即覆盖时可调用一次。
 - 存储不可用或 JSON 错误通过 `onError(error)` 报告，不影响渲染。
 
@@ -225,6 +225,24 @@ const columns: TableColumnsType<UserRow> = [
 
 `TRecord` 表示业务行类型。表格的完整配置见 [API Reference](/guide/api-reference)。
 
+### useColumnState 参数与选项 {#column-state-api}
+
+`useColumnState<TRecord>(source, options?)` 将源列定义与可序列化的用户偏好组合起来。以下是函数的完整参数、配置和返回值。
+
+<!-- @api: reference column-state-parameters -->
+
+<!-- @api: reference column-state-options -->
+
+### useColumnState 返回值
+
+<!-- @api: reference column-state-return -->
+
+### TableColumnState / TableColumnStateValue
+
+`TableColumnState = Record<string, TableColumnStateValue>`，键由函数返回的 `state` 提供。保存并恢复整个 state，保持生成的列路径；每列偏好的字段如下。
+
+<!-- @api: reference column-state-value -->
+
 ### Props
 
 <!-- @api: props column-display -->
@@ -258,6 +276,8 @@ const columns: TableColumnsType<UserRow> = [
 `visible` 和 `responsive` 属于列配置，`columnOrder` 属于表格配置。props / 列配置为相关字段节选；`DisplayColumnFields` 和 `ColumnOrderFields` 是文档辅助接口，不是包导出，完整声明见[类型参考](/guide/type-reference)。
 
 ::: details 查看类型声明
+
+<<< @/.vitepress/type-declarations/features.ts#ColumnStateProtocol
 
 <<< @/.vitepress/type-declarations/column-settings.ts#TableColumnSettingsSize
 

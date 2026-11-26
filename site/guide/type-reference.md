@@ -1,6 +1,6 @@
 # 类型参考
 
-这一页提供站点已介绍 API 的 TypeScript 声明和导入入口。组件行为、默认值和事件语义请看 [API Reference](/guide/api-reference)。核心声明与功能页共用同一份手工维护文件，并参与类型检查；组合式协议直接展示公开导出，详细参数见相应功能指南。
+这一页提供站点已介绍 API 的 TypeScript 声明和导入入口。组件行为、默认值和事件语义请看 [API Reference](/guide/api-reference)。核心声明与功能页共用同一份手工维护文件，并参与类型检查；查询、编辑和列偏好协议展示完整接口成员与函数签名，并对照公开包入口校验类型。
 
 所有公开类型推荐从 `@vtable-guild/vtable-guild` 导入。声明中的 `CSSProperties`、`VNodeChild`、`VNode`、`Plugin`、`InjectionKey` 来自 Vue；主题配置使用公开主题常量的 `typeof` 保留源码的只读属性与字面量。标为“文档辅助”的接口仅用于说明组件 props，不是包导出。
 
@@ -354,7 +354,7 @@ const handleChange: NonNullable<VTableEventProps<UserRow>['onChange']> = (
 
 ### TableControlValueType
 
-查询字段 `valueType`、列 `query.valueType` 与 `editor.valueType` 使用的可扩展类型。内置键提供补全，自定义字符串需要注册对应的 `controls` 键。该类型刻意接受任意字符串，不保证拼写检查；只允许内置键时可使用 `TableBuiltinControlValueType`。
+查询字段 `valueType`、列 `search.valueType` 与 `editor.valueType` 使用的可扩展类型。内置键提供补全，自定义字符串需要注册对应的 `controls` 键。该类型刻意接受任意字符串，不保证拼写检查；只允许内置键时可使用 `TableBuiltinControlValueType`。
 
 <<< @/.vitepress/type-declarations/features.ts#TableControlValueType
 
@@ -368,7 +368,19 @@ const handleChange: NonNullable<VTableEventProps<UserRow>['onChange']> = (
 
 `UseTableEditOptions<TRecord>` 定义稳定行键、单行 / 多行模式、克隆、校验、保存与取消回调。`TableEditContext` 提供原始快照、新行标记和 AbortSignal；校验失败返回 `TableEditValidationErrors`，错误分类为 `TableEditError`。返回草稿访问、编辑 keys、保存状态与新增行等，详见 [编辑](/guide/editing)。
 
-<<< @/.vitepress/type-declarations/features.ts#EditingProtocol
+<<< @/.vitepress/type-declarations/features.ts#RowEditingProtocol
+
+### useTableEditable
+
+`UseTableEditableOptions<TRecord>` 继承行编辑配置，转换由列的 `convertValue / transform` 提供。返回值继承 `useTableEdit` 的全部状态和方法，并增加 `getCell` 与 `renderEditor`。以下声明也列出 `TableEditableCellContext` 的行信息；宿主控件上下文与注册表声明见上方的 [VTableQuery](#vtablequery)。`VTableEditCellProps` 是说明组件入参的文档辅助接口。使用方法见 [列级编辑 API](/guide/editable-columns#api)。
+
+<<< @/.vitepress/type-declarations/features.ts#ColumnEditableProtocol
+
+### useColumnState
+
+`UseColumnStateOptions` 配置默认偏好、存储和版本；`TableColumnState` 以稳定列路径保存显隐、固定与顺序。返回的 `columns` 是可写 computed，`state` 是只读 computed；`setState / reset / restore / save` 均返回 `void`。完整选项和方法见 [列偏好 API](/guide/column-display#api)。
+
+<<< @/.vitepress/type-declarations/features.ts#ColumnStateProtocol
 
 ### 字段渲染器
 

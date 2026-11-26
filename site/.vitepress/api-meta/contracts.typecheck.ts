@@ -5,6 +5,7 @@ import type { referenceApiTables } from './reference-api'
 import type { referenceApiTablesEn } from './reference-api.en'
 import type { columnFields, rowSelectionFields } from './table'
 import type { TableApiKind } from './types'
+import type { AllowedComponentProps, ComponentCustomProps, VNodeProps } from 'vue'
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
@@ -46,6 +47,9 @@ type EventName<K> = K extends `on${infer Name}` ? Uncapitalize<Name> : never
 /** 泛型组件的事件名：从 props 的 `onXxx` 监听器还原，排除 VNode 生命周期钩子。 */
 type ComponentEventName<C> = C extends (props: infer P, ...args: never[]) => unknown
   ? Exclude<EventName<keyof P>, `vnode${string}`>
+  : never
+type ComponentOwnPropName<C> = C extends (props: infer P, ...args: never[]) => unknown
+  ? Exclude<keyof P, keyof VNodeProps | keyof AllowedComponentProps | keyof ComponentCustomProps>
   : never
 
 /** 独立参考页的条目名称与公开类型同步。 */
@@ -175,6 +179,18 @@ export type ProtocolApiContracts = [
   Assert<Equal<Names<'pagination-slot-props'>, keyof Public.TablePaginationSlotProps>>,
   Assert<Equal<Names<'query-options'>, keyof Public.UseTableQueryOptions<object>>>,
   Assert<Equal<Names<'query-return'>, keyof Public.UseTableQueryReturn<object>>>,
+  Assert<Equal<Names<'schema-query-instance'>, keyof Public.TableQueryInstance>>,
+  Assert<
+    Equal<
+      Names<'schema-query-events'>,
+      // Callback props such as onCollapse are already documented as props, not emitted events.
+      Exclude<
+        ComponentEventName<typeof Public.VTableQuery>,
+        EventName<keyof Public.TableQueryProps>
+      >
+    >
+  >,
+  Assert<Equal<Names<'editing-add-config'>, keyof Public.TableEditAddConfig>>,
   Assert<
     Equal<
       Names<'editing-options'> | Names<'detail-form-options'>,
@@ -201,6 +217,34 @@ export type ProtocolApiContracts = [
   Assert<Equal<Names<'dictionary-use-options'>, keyof Public.UseTableDictionaryOptions<object>>>,
   Assert<Equal<Names<'dictionary-return'>, keyof Public.UseTableDictionaryReturn>>,
   Assert<Equal<Names<'dictionary-option'>, keyof Public.TableDictionaryOption>>,
+]
+
+/** Each public composable is discoverable; additional methods and contexts stay documented. */
+export type ComposableApiContracts = [
+  Assert<Equal<Names<'composable-index'>, Extract<keyof typeof Public, `use${string}`>>>,
+  Assert<
+    Equal<
+      Names<'editable-return'>,
+      Exclude<keyof Public.UseTableEditableReturn<object>, keyof Public.UseTableEditReturn<object>>
+    >
+  >,
+  Assert<Equal<Names<'editable-cell-context'>, keyof Public.TableEditableCellContext<object>>>,
+  Assert<Equal<Names<'edit-cell-props'>, ComponentOwnPropName<typeof Public.VTableEditCell>>>,
+  Assert<Equal<Names<'column-state-options'>, keyof Public.UseColumnStateOptions>>,
+  Assert<Equal<Names<'column-state-return'>, keyof ReturnType<typeof Public.useColumnState>>>,
+  Assert<Equal<Names<'column-state-value'>, keyof Public.TableColumnStateValue>>,
+  Assert<Equal<Names<'columns-return'>, keyof ReturnType<typeof Public.useColumns>>>,
+  Assert<
+    Equal<
+      Names<'columns-header-meta'>,
+      keyof ReturnType<typeof Public.useColumns>['headerRows']['value'][number][number]
+    >
+  >,
+  Assert<Equal<Names<'row-drag-options'>, keyof Parameters<typeof Public.useRowDragSort>[0]>>,
+  Assert<Equal<Names<'row-drag-return'>, keyof ReturnType<typeof Public.useRowDragSort>>>,
+  Assert<Equal<Names<'row-drag-bindings'>, keyof Public.RowDragBindings>>,
+  Assert<Equal<Names<'theme-options'>, keyof Public.UseThemeOptions>>,
+  Assert<Equal<Names<'theme-return'>, keyof ReturnType<typeof Public.useTheme>>>,
 ]
 
 type ReferenceTablesEn = typeof referenceApiTablesEn

@@ -1,6 +1,6 @@
 # API Reference
 
-这一页是组件行为参考：查 props、events、slots、默认值和受控规则。
+这一页提供组件行为参考和组合式函数索引：查 props、events、slots、默认值、受控规则，以及函数的配置、状态和方法。
 
 如果你要查 `TableColumnsType`、`Breakpoint`、`RowSelection` 等 TypeScript 类型的完整关系，请看 [类型参考](/guide/type-reference)。本页末尾提供完整的 [Type Declarations](#type-declarations)，可以直接查看参数与返回值。
 
@@ -26,6 +26,12 @@ import {
   type TableInstance,
 } from '@vtable-guild/vtable-guild'
 ```
+
+## 组合式函数索引 {#composable-api}
+
+按函数名查找时，从下表进入各函数的完整 API。功能页保留场景示例，API 区集中列出配置项和返回值；所有函数均从 `@vtable-guild/vtable-guild` 导入。
+
+<!-- @api: reference composable-index -->
 
 ## 工具栏与列设置
 
@@ -224,6 +230,46 @@ import {
 ### VTableSummary.Cell Props
 
 <!-- @api: reference summary-cell-props -->
+
+## 底层组合式函数
+
+这三个函数适合组合自定义表头、拖拽行或主题组件。直接使用 `VTable` 的列配置、`rowDraggable` 和主题配置时，相应功能会在组件内部接线。
+
+### useColumns {#use-columns-api}
+
+`useColumns<TRecord extends Record<string, unknown>>(columns)` 接收列 getter，返回随列定义变化的解析结果。列的显隐、响应式过滤和顺序需要先在传入的 getter 中处理。
+
+<!-- @api: reference columns-parameters -->
+
+<!-- @api: reference columns-return -->
+
+`headerRows` 中每个表头的结构如下。`HeaderCellMeta` 表示函数返回值的推断结构，按下表读取即可。
+
+<!-- @api: reference columns-header-meta -->
+
+### useRowDragSort {#use-row-drag-sort-api}
+
+`useRowDragSort<TRecord extends Record<string, unknown>>(options)` 通过原生 HTML5 拖放生成新的行顺序。将 `getBindings(record, index)` 返回的属性绑定到 `tr`，再在 `onDrop` 中写回数据。树节点会移动到目标行之前或之后，保留原有子树。
+
+<!-- @api: reference row-drag-options -->
+
+<!-- @api: reference row-drag-return -->
+
+`RowDragDropTarget` 为 `{ key: Key, position: 'before' | 'after' }`。`RowDragBindings` 包含下列原生属性和事件；禁用时仍透传同名用户事件。使用表格自带的行拖拽时，见[行拖拽排序](/guide/row-drag-sort)。
+
+<!-- @api: reference row-drag-bindings -->
+
+### useTheme {#use-theme-api}
+
+在自定义组件的 `setup` 中调用 `useTheme<T extends ThemeConfig>(componentName, defaultTheme, props, options?)`。它按默认主题、全局 `theme[componentName]`、实例 `ui` 的顺序组合 class，返回的 slot 函数会读取当前响应式状态。
+
+<!-- @api: reference theme-parameters -->
+
+<!-- @api: reference theme-options -->
+
+<!-- @api: reference theme-return -->
+
+`CompatClassConfig` 的可选字段为 `slots?: Record<string, string>` 和 `variants?: Record<string, Record<string, Record<string, string>>>`。slot 键在创建时取自默认主题，`defaultTheme` 的 ref 可更新现有键的配置。全局配置与实例覆盖的使用方式见[三层主题覆盖](/guide/theme-overrides)。
 
 ## 相关页面
 

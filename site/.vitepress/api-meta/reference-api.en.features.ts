@@ -699,7 +699,7 @@ export const referenceApiTablesEnFeatures = {
         '`toDraft`',
         '`(record: TRecord, context: TableEditDraftContext<TRecord>) => TRecord`',
         '-',
-        'Converts the source record into a draft when editing starts; runs once per edit.',
+        'Converts the source record into a draft when editing starts. Each `validateAll()` run also uses it to create a temporary draft for each row without an open draft.',
       ],
       [
         '`toValue`',
@@ -709,19 +709,19 @@ export const referenceApiTablesEnFeatures = {
       ],
       [
         '`validate`',
-        "`UseTableEditOptions<TRecord>['validate']`",
+        '`(draft: TRecord, context: TableEditContext<TRecord>) => TableEditValidationErrors \\| void \\| Promise<TableEditValidationErrors \\| void>`',
         '-',
         '`(draft, context)` returns `{ message?, fields? }` synchronously or asynchronously; returning `void` or an empty object continues saving.',
       ],
       [
         '`onSave`',
-        "`UseTableEditOptions<TRecord>['onSave']`",
+        '`(draft: TRecord, context: TableEditContext<TRecord>) => TRecord \\| void \\| boolean \\| Promise<TRecord \\| void \\| boolean>`',
         '-',
-        '`(draft, context)` is called after validation passes. It may return the record normalized by the server, or `void`; the application updates `dataSource`. Returning `false` keeps the draft.',
+        'Called after validation and conversion. Return a record or `true / void` to accept, or `false` to keep editing. With `dataSource` and `onChange`, saves are published automatically; otherwise update the data in application code.',
       ],
       [
         '`onCancel`',
-        "`UseTableEditOptions<TRecord>['onCancel']`",
+        '`(draft: TRecord, context: TableEditContext<TRecord>) => void \\| boolean \\| Promise<void \\| boolean>`',
         '-',
         "`(draft, context)` cancel handler, synchronous or asynchronous. Returning `false` keeps the draft; a rejection records a `'cancel'` error.",
       ],
@@ -755,9 +755,13 @@ export const referenceApiTablesEnFeatures = {
       [
         '`newRecords`',
         '`ComputedRef<TRecord[]>`',
-        'Draft copies of unsaved new rows; the application adds them to the start or end of `dataSource`.',
+        'Contains only unsaved `cache` additions; `records` already includes them. `source` additions require `dataSource` and `onChange`, and are inserted immediately.',
       ],
-      ['`isEditing`', '`(key: Key) => boolean`', 'Whether the row is being edited.'],
+      [
+        '`isEditing`',
+        '`(key: Key) => boolean`',
+        'Checks the row edit session by stable key. Remains `true` while saving or cancelling, or after a failure retains the draft; becomes `false` after a successful end or `reset`.',
+      ],
       [
         '`getDraft`',
         '`(key: Key) => TRecord \\| undefined`',
@@ -771,12 +775,12 @@ export const referenceApiTablesEnFeatures = {
       [
         '`add`',
         '`(record?: TRecord, config?: TableEditAddConfig) => boolean`',
-        'Creates a draft for a new record; returns `false` when the row key is a duplicate. For position and caching, see [Detail forms](/en/guide/detail-form).',
+        'Caches a new row at the end by default. Omitting `record` calls `createRecord()` if configured. Returns `false` if neither supplies a record, the key is a duplicate, `maxRows` is reached, or single mode already has a draft. Source mode requires `dataSource` and `onChange`. See `TableEditAddConfig` below.',
       ],
       [
         '`setDraft`',
         '`(key: Key, patch: Partial<TRecord> \\| ((draft: TRecord) => TRecord)) => boolean`',
-        'Merges a partial record, or updates nested fields through a function; also clears the previous error of the row.',
+        'Merges a partial record or updates nested fields through a function; clears old errors and aborts older row tasks. Returns `false` for a missing or disposed edit; changing the row key throws synchronously.',
       ],
       [
         '`save`',
@@ -1448,7 +1452,7 @@ export const referenceApiTablesEnFeatures = {
         '`convertValue`',
         "`TableColumnEditor<TRecord>['convertValue']`",
         '-',
-        'Converts the source value into the control value when editing starts.',
+        'Converts the source value into a control value when editing starts and whenever `validateAll()` validates a row without an open draft.',
       ],
       [
         '`transform`',
@@ -1477,13 +1481,13 @@ export const referenceApiTablesEnFeatures = {
         '`dataSource`',
         '`MaybeRefOrGetter<readonly TRecord[]>`',
         '-',
-        'Detail records held by the parent form. Updates from the parent do not overwrite open drafts.',
+        'Optional controlled source; pair with `onChange` to publish saves. When omitted, `records` contains only edit sessions and cached additions.',
       ],
       [
         '`onChange`',
         '`(records: TRecord[]) => void`',
         '-',
-        'Notifies the parent form after a row is saved successfully or a row is added in `source` mode; not triggered per keystroke.',
+        'Pair with `dataSource`; called after a successful save or a `source` addition, not on each keystroke.',
       ],
       [
         '`createRecord`',
@@ -1505,7 +1509,7 @@ export const referenceApiTablesEnFeatures = {
       [
         '`records`',
         '`ComputedRef<TRecord[]>`',
-        'Source records overlaid with row drafts and cached new rows; bind it directly to the table.',
+        'With `dataSource`, contains source rows, drafts and cached additions. Without it, contains only edit sessions and cached additions.',
       ],
       ['`validating`', '`ComputedRef<boolean>`', 'Whether a full validation is running.'],
       [
@@ -1533,10 +1537,22 @@ export const referenceApiTablesEnFeatures = {
         '`() => void`',
         'Aborts in-flight operations and clears drafts and errors; the external source records are kept.',
       ],
+    ],
+  },
+  'editing-add-config': {
+    headers: ['Field', 'Type', 'Default', 'Description'],
+    rows: [
       [
-        '`add`',
-        '`(record?: TRecord, config?: TableEditAddConfig) => boolean`',
-        'Adds to the draft cache or to the controlled source records; by default inserts at the end and caches the draft.',
+        '`position`',
+        "`'top' \\| 'bottom'`",
+        "`'bottom'`",
+        'Position of the added row in client-held records.',
+      ],
+      [
+        '`mode`',
+        "`'cache' \\| 'source'`",
+        "`'cache'`",
+        'Cache mode retains a new draft until saving and removes it on cancel. Source mode immediately inserts through `onChange`; cancelling the edit retains the source record.',
       ],
     ],
   },

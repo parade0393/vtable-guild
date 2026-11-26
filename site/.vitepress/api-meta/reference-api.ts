@@ -1,7 +1,11 @@
 import type { ReferenceApiTable } from './types'
+import { composableApiTables } from './composable-api'
+import { schemaQueryApiTables } from './schema-query-api'
 
 // 表格单元格支持 Markdown。只有字段名称的行复用 table.ts 中对应类别的元数据。
 export const referenceApiTables = {
+  ...composableApiTables,
+  ...schemaQueryApiTables,
   'query-edit-protocol': {
     headers: ['入口', '用途', '完整 API'],
     rows: [
@@ -1215,7 +1219,7 @@ export const referenceApiTables = {
         '`toDraft`',
         '`(record: TRecord, context: TableEditDraftContext<TRecord>) => TRecord`',
         '-',
-        '开始编辑时把源记录转换为草稿，每次编辑只执行一次。',
+        '开始编辑时把源记录转换为草稿。每次 `validateAll()` 校验没有草稿的行时，也会调用它创建临时草稿。',
       ],
       [
         '`toValue`',
@@ -1225,19 +1229,19 @@ export const referenceApiTables = {
       ],
       [
         '`validate`',
-        "`UseTableEditOptions<TRecord>['validate']`",
+        '`(draft: TRecord, context: TableEditContext<TRecord>) => TableEditValidationErrors \\| void \\| Promise<TableEditValidationErrors \\| void>`',
         '-',
         '`(draft, context)` 同步或异步返回 `{ message?, fields? }`；返回 `void` 或空对象继续保存。',
       ],
       [
         '`onSave`',
-        "`UseTableEditOptions<TRecord>['onSave']`",
+        '`(draft: TRecord, context: TableEditContext<TRecord>) => TRecord \\| void \\| boolean \\| Promise<TRecord \\| void \\| boolean>`',
         '-',
-        '`(draft, context)` 在校验通过后调用。可返回服务端规范化的记录或 `void`，由业务更新 `dataSource`；返回 `false` 保留草稿。',
+        '校验和转换后调用；返回记录或 `true / void` 接受，返回 `false` 保留编辑。配置 `dataSource` 与 `onChange` 时自动回写，否则由业务更新数据。',
       ],
       [
         '`onCancel`',
-        "`UseTableEditOptions<TRecord>['onCancel']`",
+        '`(draft: TRecord, context: TableEditContext<TRecord>) => void \\| boolean \\| Promise<void \\| boolean>`',
         '-',
         "`(draft, context)` 同步或异步的取消处理。返回 `false` 保留草稿，拒绝时记录 `'cancel'` 错误。",
       ],
@@ -1271,9 +1275,13 @@ export const referenceApiTables = {
       [
         '`newRecords`',
         '`ComputedRef<TRecord[]>`',
-        '未保存新增行的草稿副本，由业务组合到 `dataSource` 的首部或尾部。',
+        '只含未保存的 `cache` 新增；`records` 已包含它们。`source` 新增需配 `dataSource` 与 `onChange`，立即写入源，不在此返回。',
       ],
-      ['`isEditing`', '`(key: Key) => boolean`', '该行是否处于编辑状态。'],
+      [
+        '`isEditing`',
+        '`(key: Key) => boolean`',
+        '按稳定行键判断行编辑会话；保存或取消等待中、失败保留草稿时仍为 `true`。会话成功结束或 `reset` 后为 `false`。',
+      ],
       [
         '`getDraft`',
         '`(key: Key) => TRecord \\| undefined`',
@@ -1283,12 +1291,12 @@ export const referenceApiTables = {
       [
         '`add`',
         '`(record?: TRecord, config?: TableEditAddConfig) => boolean`',
-        '为新增记录创建草稿；行键重复时返回 `false`。位置与缓存策略见[明细表单](/guide/detail-form)。',
+        '默认在尾部缓存新增行。省略 `record` 时调用 `createRecord()`。两者都未提供记录、行键重复、达到 `maxRows` 或单行模式已有草稿时返回 `false`。`source` 模式要求配置 `dataSource` 和 `onChange`。配置见下方 `TableEditAddConfig`。',
       ],
       [
         '`setDraft`',
         '`(key: Key, patch: Partial<TRecord> \\| ((draft: TRecord) => TRecord)) => boolean`',
-        '合并部分字段，或通过函数更新嵌套字段；同时清除该行的旧错误。',
+        '合并部分字段，或通过函数更新嵌套字段；清除旧错误并中止该行旧任务。未编辑或已销毁返回 `false`，修改行键同步抛错。',
       ],
       [
         '`save`',
@@ -1807,7 +1815,7 @@ export const referenceApiTables = {
         '`convertValue`',
         "`TableColumnEditor<TRecord>['convertValue']`",
         '-',
-        '开始编辑时将源值转换为控件值。',
+        '开始编辑时将源值转换为控件值。每次 `validateAll()` 校验没有草稿的行时，也会转换该行的字段。',
       ],
       [
         '`transform`',
@@ -1836,13 +1844,13 @@ export const referenceApiTables = {
         '`dataSource`',
         '`MaybeRefOrGetter<readonly TRecord[]>`',
         '-',
-        '父表单持有的明细记录。父级更新不会覆盖已打开的草稿。',
+        '可选的受控源；配合 `onChange` 发布保存结果。省略时 `records` 只含编辑会话和缓存新增。',
       ],
       [
         '`onChange`',
         '`(records: TRecord[]) => void`',
         '-',
-        '逐行保存成功或 `source` 模式新增后通知父表单；逐键输入不触发。',
+        '与 `dataSource` 配对；保存成功或 `source` 新增时调用，输入时不调用。',
       ],
       ['`createRecord`', '`() => TRecord`', '-', '无参调用 `add()` 时生成一条记录。'],
       ['`maxRows`', '`number`', '-', '客户端持有的记录数上限，包含缓存的新增行。'],
@@ -1851,7 +1859,11 @@ export const referenceApiTables = {
   'detail-form-return': {
     headers: ['属性或方法', '类型', '说明'],
     rows: [
-      ['`records`', '`ComputedRef<TRecord[]>`', '源记录叠加行草稿和缓存新增行，直接绑定到表格。'],
+      [
+        '`records`',
+        '`ComputedRef<TRecord[]>`',
+        '有 `dataSource` 时包含源记录、草稿和缓存新增；无源时只含编辑会话和缓存新增。',
+      ],
       ['`validating`', '`ComputedRef<boolean>`', '是否正在执行全量校验。'],
       [
         '`getOriginal`',
@@ -1866,10 +1878,17 @@ export const referenceApiTables = {
         '校验客户端持有的全部记录，返回同一次校验的提交快照，不保存。',
       ],
       ['`reset`', '`() => void`', '中止进行中的操作并清除草稿和错误，保留外部源记录。'],
+    ],
+  },
+  'editing-add-config': {
+    headers: ['字段', '类型', '默认值', '说明'],
+    rows: [
+      ['`position`', "`'top' \\| 'bottom'`", "`'bottom'`", '新增行在客户端记录中的位置。'],
       [
-        '`add`',
-        '`(record?: TRecord, config?: TableEditAddConfig) => boolean`',
-        '新增到草稿缓存或受控源记录；默认插入尾部并缓存草稿。',
+        '`mode`',
+        "`'cache' \\| 'source'`",
+        "`'cache'`",
+        '`cache` 在保存前保留为新增草稿，取消后移除；`source` 立即通过 `onChange` 插入受控源，取消编辑保留源记录。',
       ],
     ],
   },

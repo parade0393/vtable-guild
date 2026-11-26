@@ -117,13 +117,28 @@ const { records } = edit
 </VTable>
 ```
 
-也可用 TSX 插槽直接调用 `edit.renderEditor(context)`。`VTableEditCell` 提供稳定组件桥接，避免输入时重复挂载宿主控件；模板中通过 `v-if="edit.getCell(cell)"` 保留默认只读回退。操作列由业务提供 `start(record) / save(key) / cancel(key)`，按钮、确认框及业务请求继续复用宿主 UI 库。自定义 `bodyCell` 可优先接管某些列；列 `customRender` 仍遵守原有优先级。
+模板中的 `VTableEditCell` 会补齐编辑器上下文，并在输入期间保持宿主控件的组件实例。TSX 的 `bodyCell` 插槽接收 `text` 和 `index`，调用 `renderEditor` 时须同时传入 `value` 和 `renderIndex`。沿用上面的 `Row`、`columns`、`edit` 和 `records`，可从组件的 `setup` 返回下面的 `renderTable`。
+
+```tsx
+import { VTable, type TableBodyCellSlotProps } from '@vtable-guild/vtable-guild'
+
+const bodyCell = (cell: TableBodyCellSlotProps<Row>) =>
+  edit.renderEditor({ ...cell, value: cell.text, renderIndex: cell.index })
+
+const renderTable = () => (
+  <VTable<Row> rowKey="id" columns={columns} dataSource={records.value} v-slots={{ bodyCell }} />
+)
+```
+
+当前单元格没有编辑器时，`renderEditor` 返回 `undefined`，表格继续使用原有的只读展示。模板中的 `v-if="edit.getCell(cell)"` 保留相同的回退行为。业务可在 `bodyCell` 中单独处理操作列，用宿主 UI 库的按钮和确认框调用 `start(record)`、`save(key)` 和 `cancel(key)`。列上配置的 `customRender` 优先于 `bodyCell`。
 
 `editor: false` 或不配置 editor 表示不接线；`editor.editable / readonly / disabled` 支持布尔值和按行上下文回调。readonly / editable=false 使用只读展示，disabled 保留控件并禁止更新。转换与校验仍对所有配置了 editor 的字段执行，便于只读字段保持输入/输出格式一致。
 
 ## 转换、联动与校验
 
-`convertValue(value, context)` 只在进入编辑时执行；`transform(value, context)` 从草稿快照生成提交值，不改写用户正在输入的值。`dataIndex: ['profile', 'name']` 支持嵌套字段；字符串 `dataIndex` 按完整字段名读取，与只读表格一致。更新在隔离草稿上执行，禁止修改行键。包含可变类实例时，使用 `clone(record)` 定义快照行为。
+`convertValue(value, context)` 在开始编辑时把源值转为控件值。每次执行 `validateAll()` 时，有草稿的行直接使用当前草稿，其余源行会调用 `convertValue` 生成用于校验的临时草稿。`transform(value, context)` 从草稿快照生成提交值，不改写用户正在输入的值。
+
+`dataIndex: ['profile', 'name']` 支持嵌套字段；字符串 `dataIndex` 按完整字段名读取，与只读表格一致。更新在隔离草稿上执行，禁止修改行键。包含可变类实例时，使用 `clone(record)` 定义快照行为。
 
 `onValueChange(value, context)` 可以返回 `Partial<Row>` 联动其他字段，一次输入只更新一次草稿。上下文含 `key / column / name / value / draft / original / isNew`，其中 draft 和 original 是隔离副本。
 
@@ -160,7 +175,27 @@ const extendedControls: TableControls = {
 
 ### useTableEditable 配置
 
+`useTableEditable<TRecord>(options)` 继承 `UseTableEditOptions<TRecord>` 中除 `toDraft / toValue` 外的全部选项，包括 `rowKey`、`mode`、`dataSource`、`onChange`、校验及保存回调。完整行级选项见 [useTableEdit API](/guide/editing#api)；值转换使用列的 `editor.convertValue / transform`。新增配置如下。
+
 <!-- @api: reference editable-options -->
+
+### useTableEditable 返回值
+
+返回值包含 [useTableEdit 的全部状态和方法](/guide/editing#api)，例如 `isEditing(key)`、`start(record)`、`save(key)`、`getValues()` 和 `validateAll()`，并增加以下两个方法。
+
+<!-- @api: reference editable-return -->
+
+### TableEditableCellContext
+
+`getCell(context)` 的返回上下文包含以下字段。渲染业务控件时读取 `value / fieldProps / options`，并使用 `onChange` 更新草稿。
+
+<!-- @api: reference editable-cell-context -->
+
+### VTableEditCell Props
+
+模板中传入 `bodyCell` 的完整上下文；用 `v-if="edit.getCell(cell)"` 决定是否显示编辑器，保留其余单元格的正常展示。
+
+<!-- @api: reference edit-cell-props -->
 
 ### TableColumnEditor
 

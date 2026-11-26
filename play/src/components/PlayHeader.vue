@@ -56,43 +56,40 @@ const vueOptions = computed(() =>
 <template>
   <header class="play-header">
     <a class="play-header__brand" :href="DOCS_URL">
-      <!-- 与 index.html 的 favicon 同一份图形：16px 下用去掉网格线的小尺寸版 -->
+      <!-- 与 index.html 的 favicon 同一份图形：六角双生印小尺寸清晰版 -->
       <svg class="play-header__logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
         <defs>
           <linearGradient
-            id="play-logo-top"
-            x1="2"
-            y1="1"
-            x2="62"
-            y2="31"
+            id="play-logo-bg"
+            x1="6"
+            y1="4"
+            x2="58"
+            y2="60"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0" stop-color="#2dd4bf" />
-            <stop offset="1" stop-color="#0d9488" />
+            <stop offset="0" stop-color="#0f766e" />
+            <stop offset="0.55" stop-color="#0284c7" />
+            <stop offset="1" stop-color="#1e40af" />
           </linearGradient>
         </defs>
         <path
-          d="M5.71 45.85L32 59L58.29 45.85"
-          stroke="#0284c7"
-          stroke-width="8.94"
+          d="M32 1.5L58.4 16.75V47.25L32 62.5L5.6 47.25V16.75L32 1.5Z"
+          fill="url(#play-logo-bg)"
+        />
+        <path
+          d="M50 21.6L32 11.2L14 21.6V42.4L32 52.8L50 42.4V34H42"
+          stroke="#fff"
+          stroke-width="5.6"
           stroke-linecap="round"
           stroke-linejoin="round"
         />
         <path
-          d="M5.71 29.85L32 43L58.29 29.85"
-          stroke="#0891b2"
-          stroke-width="8.94"
+          d="M22 24.5L31 41.5L40 24.5"
+          stroke="#5eead4"
+          stroke-width="6.4"
           stroke-linecap="round"
           stroke-linejoin="round"
         />
-        <path
-          d="M32 1.12L61.76 16L32 30.88L2.24 16Z"
-          fill="url(#play-logo-top)"
-          stroke="url(#play-logo-top)"
-          stroke-width="2"
-          stroke-linejoin="round"
-        />
-        <path d="M32 1.12L61.76 16L50.88 21.44L21.12 6.56Z" fill="#fff" fill-opacity=".38" />
       </svg>
       <strong>vtable-guild</strong>
       <span class="play-header__eyebrow">Playground</span>

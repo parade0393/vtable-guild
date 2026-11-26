@@ -38,7 +38,7 @@ function isEditableField(value: unknown): value is EditableField {
   return value === 'name' || value === 'team' || value === 'role'
 }
 
-function isEditing(rowKey: string, dataIndex: unknown) {
+function isCellEditing(rowKey: string, dataIndex: unknown) {
   return (
     isEditableField(dataIndex) && draft.value?.rowKey === rowKey && draft.value.field === dataIndex
   )
@@ -116,7 +116,7 @@ function replaceAndReverseRows() {
       <template #bodyCell="{ column, record, text }">
         <template v-if="isEditableField(column.dataIndex)">
           <input
-            v-if="isEditing(record.key, column.dataIndex)"
+            v-if="isCellEditing(record.key, column.dataIndex)"
             ref="editor"
             class="editing-demo__field"
             :data-editor="`${record.key}:${String(column.dataIndex)}`"

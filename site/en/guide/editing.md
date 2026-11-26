@@ -1,12 +1,16 @@
 # Editing
 
-To reduce per-column control binding code, use [Column editors](/en/guide/editable-columns); for submitting all detail rows at once from a master form, validating virtualized off-screen rows and controlled row addition, see [Detail forms](/en/guide/detail-form). The rest of this page keeps the hand-written slots and the basic row draft protocol.
+To reduce per-column control binding code, use [Column editors](/en/guide/editable-columns); for submitting all detail rows at once from a master form, validating virtualized off-screen rows and controlled row addition, see [Detail forms](/en/guide/detail-form). This page focuses on the `useTableEdit` row draft, validation and save protocol.
 
-vtable-guild supports cell editing and whole-row editing through the `bodyCell` slot. `useTableEdit` manages drafts stored by stable row key, validation and asynchronous saving; the editors directly use the Ant Design Vue, Element Plus or form controls your project already has.
+`useTableEdit` manages row drafts, validation and asynchronous saving by stable row key. It does not generate field controls; connect existing UI controls through `bodyCell`.
+
+This page includes a row editing example and the [complete useTableEdit API](#api).
 
 ## Editing state and validation protocol
 
 `useTableEdit` aligns with the [editing protocol of EditableProTable](https://procomponents.ant.design/components/editable-table/): `editableKeys` holds the rows currently being edited; editing ends once a save completes, and the draft is kept when validation or saving fails; the draft is discarded after `onCancel` completes. `add()` corresponds to a cached new row, which disappears when cancelled. The add button and the action column are composed by the application.
+
+This example connects inputs and action buttons through the public methods of `useTableEdit`. `edit.isEditing(key)` accepts a stable row key and checks whether the row still has an editing draft. It remains `true` while a save or cancellation is pending, and when validation, saving or cancellation fails and keeps the draft open.
 
 <Demo src="editing/protocol">
 
@@ -29,49 +33,11 @@ const edit = useTableEdit<Member>({
 })
 ```
 
-`context` contains `key / original / isNew / signal`. For a new row, `original` is `undefined`; an existing record keeps the same row key while it is being edited and saved, and a new row can use the new key assigned by the server in the save result.
+The `context` for `validate / toValue / onSave / onCancel` contains `key / original / isNew / signal`; `toDraft` has no `signal`. A `cache` addition has `isNew: true` and no `original`, so its save result may use a server-assigned key. A `source` addition is inserted immediately and edited as an existing row; its key cannot change.
 
 While the user is typing, call only `setDraft()`; do not directly modify the source data or the return value of `getDraft()`. Repeated calls for the same row during a save reuse the same Promise and do not call `onSave` again. Cancelling or updating the draft aborts the old task, and a stale success or failure cannot close the new draft; disposing the component scope cleans up all tasks. Asynchronous application callbacks must still pass on and check `signal`, to keep an already cancelled request from writing back to application data.
 
 The editing state lives in the composable, so drafts are not lost when virtual rows are unmounted off-screen. Pagination, refreshing and data replacement do not cancel drafts automatically either; the application needs to call `cancel / cancelAll` explicitly when leaving the page, switching datasets or deleting records.
-
-This protocol does not include a React Form instance, automatic editor generation, delete confirmation or whole-table transactions; connect existing controls such as `a-input / el-input` to the same draft through `bodyCell` and it works with both presets.
-
-## Cell editing
-
-Click any cell to start editing. The input first stays in a separate draft; press Enter or move focus away to commit, and press Escape to discard. Enter handling skips the IME candidate selection stage.
-
-<Demo src="editing/cell">
-
-<<< @/demos/editing/cell.vue
-
-</Demo>
-
-The editing state in the example is located by the stable `rowKey` together with the column's `dataIndex`. Clicking "Reverse and replace data" creates new record objects and changes their order; the cell being edited still follows the same record and does not end up on another row because the row index changed.
-
-The input maintains a local draft and does not modify `dataSource` directly on every keystroke. This matters especially for table re-rendering: it keeps the cursor from jumping because the editor updates repeatedly while you type.
-
-## Whole-row editing
-
-Whole-row editing copies a row-level draft when editing starts. After several fields have been changed, "Save" writes them back at once; "Cancel" only clears the draft and does not pollute the source record.
-
-<Demo src="editing/row">
-
-<<< @/demos/editing/row.vue
-
-</Demo>
-
-The example uses native `input` and `select`, so it runs both on the docs site and in the source Playground. In a real project you can replace them in place with `a-input`, `el-input`, Select, DatePicker or your existing form field components; the table does not restrict the editor type.
-
-The example annotates the columns as `TableColumnsType<MemberRow>`, and the context of `#bodyCell` corresponds to `TableBodyCellSlotProps<MemberRow>`. In it, `record` is `MemberRow`, `text` is `unknown` and `column.dataIndex` is `DataIndex | undefined`; the `isEditableField` in the example checks the field name first, then reads or writes the draft. The draft type belongs to application code; see the declarations at the end of the page for the table's public slot types.
-
-## Implementation principles
-
-- Always set `row-key="key"` and store the editing state by stable row key; do not use the row index at render time.
-- Identify the field with `dataIndex`; on commit, look up the record by row key, so the value is not written to another row even when the data is reordered or replaced.
-- Cell input writes to a local draft first and commits to `dataSource` only on Enter or blur.
-- The Enter event checks both `event.isComposing` and the composition state, to avoid saving early while a Chinese IME is selecting a candidate.
-- Whole-row editing copies the record into a draft, commits it as a whole on Save and simply discards it on Cancel.
 
 ## Capability boundaries
 
@@ -81,63 +47,61 @@ The example annotates the columns as `TableColumnsType<MemberRow>`, and the cont
 - Whole-table transactional submission, undo history or a concrete HTTP service.
 - Excel-style arrow keys, continuous editing with Tab and cell range selection.
 
-If these are core requirements, compose your project's existing form solution on top of `bodyCell`; when you need a complete spreadsheet-style editing engine, a more full-featured solution such as vxe-table is a better fit.
+For field dependencies, compose your existing form solution. For a complete spreadsheet-style editing engine, consider a more full-featured option such as vxe-table.
 
 ## Virtual scrolling
 
-Virtual scrolling keeps only the rows near the viewport. After a cell being edited leaves the viewport, its editor component may be unmounted; as long as the draft is stored by stable row key it will not leak into other records, but the application still needs to decide explicitly whether going off-screen commits automatically, cancels, or keeps the draft until the row appears again.
+When a virtual row leaves the viewport, its editor unmounts but the `useTableEdit` draft remains keyed by the stable row key. Editing can continue when the row returns. Call `cancel / cancelAll` when switching datasets or deleting records.
 
 ## API
 
+The following lists every option, state and method of `useTableEdit<TRecord>`. `TRecord` is the application row type. For complete examples of controlled details and submitting all rows at once, see [Detail forms](/en/guide/detail-form).
+
 ### useTableEdit options
 
-`context` is `{ key, original, isNew, signal }`. For `dataSource`, `onChange`, `createRecord` and `maxRows`, which are used for master form details, see [Detail forms](/en/guide/detail-form#api).
+#### Row drafts and saving
+
+Asynchronous validation, saving and cancellation use `context: { key, original, isNew, signal }`; `toDraft` uses `TableEditDraftContext<TRecord>`, which has no `signal`.
 
 <!-- @api: reference editing-options -->
 
+#### Controlled source and additions
+
+`dataSource` and `onChange` connect the parent source records; `createRecord` and `maxRows` configure row additions.
+
+<!-- @api: reference detail-form-options -->
+
 ### useTableEdit return value
 
-For `records`, `validateAll`, `getValues` and the others related to full validation and the submission snapshot, see [Detail forms](/en/guide/detail-form#api).
+#### Row state and actions
 
 <!-- @api: reference editing-state -->
+
+#### Detail snapshots and full validation
+
+With `dataSource`, `records` contains source rows and drafts and can be bound to the table; pair it with `onChange` to publish saves. Without `dataSource`, it contains only edit sessions and cached additions. Submit the master form with the snapshot returned by `validateAll()`.
+
+<!-- @api: reference detail-form-return -->
+
+### TableEditAddConfig
+
+The second argument to `add(record, config)` controls position and caching. When `record` is omitted, `createRecord()` supplies it.
+
+<!-- @api: reference editing-add-config -->
 
 ### VTable Props
 
 <!-- @api: props editing -->
 
-## Theming
-
-The styles below are used by the column-level `VTableEditCell`. Editing controls you render yourself through `bodyCell` use the styles of the host UI library; see [Column editors](/en/guide/editable-columns).
-
-### ui slots
-
-<!-- @api: ui editing -->
-
-### Preset defaults
-
-<!-- @api: theme editing -->
-
-### CSS variables
-
-<!-- @api: css-vars editing -->
-
 ## Type Declarations
 
-Editing uses the public `bodyCell` slot and the column field path types; `TRecord` is the application row type. The column configuration is an excerpt of the relevant fields; `MergedColumnFields` is a documentation helper interface, not a package export. See the [Type reference](/en/guide/type-reference) for the full column configuration and slot declarations.
+`TRecord` is the application row type. See the [Type reference](/en/guide/type-reference) for complete declarations.
 
 ::: details View type declarations
 
-<<< @/.vitepress/type-declarations/features.ts#EditingProtocol
+<<< @/.vitepress/type-declarations/features.ts#RowEditingProtocol
 
 <<< @/.vitepress/type-declarations/table.ts#Key
-
-<<< @/.vitepress/type-declarations/table.ts#DataIndex
-
-<<< @/.vitepress/type-declarations/features.ts#MergedColumnFields
-
-<<< @/.vitepress/type-declarations/table.ts#TableBodyCellSlotProps
-
-<<< @/.vitepress/type-declarations/table.ts#TableSlotsDecl
 
 :::
 

@@ -118,13 +118,28 @@ const { records } = edit
 </VTable>
 ```
 
-You can also call `edit.renderEditor(context)` directly from a TSX slot. `VTableEditCell` provides a stable component bridge that avoids remounting the host control while you type; in templates, `v-if="edit.getCell(cell)"` keeps the default read-only fallback. The action column is provided by the application and calls `start(record) / save(key) / cancel(key)`; buttons, confirmation dialogs and application requests keep reusing the host UI library. A custom `bodyCell` can take over certain columns first; a column's `customRender` still follows its existing priority.
+In the template, `VTableEditCell` supplies the editor context and keeps the host control mounted while you type. A TSX `bodyCell` slot receives `text` and `index`. Pass those values as `value` and `renderIndex` as well when calling `renderEditor`. With `Row`, `columns`, `edit` and `records` from the example above, return the following `renderTable` function from the component's `setup`.
+
+```tsx
+import { VTable, type TableBodyCellSlotProps } from '@vtable-guild/vtable-guild'
+
+const bodyCell = (cell: TableBodyCellSlotProps<Row>) =>
+  edit.renderEditor({ ...cell, value: cell.text, renderIndex: cell.index })
+
+const renderTable = () => (
+  <VTable<Row> rowKey="id" columns={columns} dataSource={records.value} v-slots={{ bodyCell }} />
+)
+```
+
+When a cell has no editor, `renderEditor` returns `undefined` and the table renders its usual read-only content. The template's `v-if="edit.getCell(cell)"` preserves the same fallback. The application can handle its action column in `bodyCell` and use host buttons and confirmation dialogs to call `start(record)`, `save(key)` and `cancel(key)`. A column's `customRender` takes precedence over `bodyCell`.
 
 `editor: false` or no editor configuration means no wiring; `editor.editable / readonly / disabled` accept booleans and callbacks that receive the row context. readonly / editable=false use the read-only display, while disabled keeps the control and blocks updates. Conversion and validation still run for every field that has an editor configured, which keeps the input/output formats of read-only fields consistent.
 
 ## Conversion, linkage and validation
 
-`convertValue(value, context)` runs only when editing starts; `transform(value, context)` produces the submitted value from the draft snapshot and does not modify the value the user is typing. `dataIndex: ['profile', 'name']` supports nested fields; a string `dataIndex` is read as the complete field name, consistent with the read-only table. Updates run on an isolated draft, and modifying the row key is not allowed. When records contain mutable class instances, use `clone(record)` to define the snapshot behavior.
+`convertValue(value, context)` converts a source value into a control value when editing starts. Each `validateAll()` run uses the current drafts for open rows and calls `convertValue` to create temporary drafts for the remaining source rows. `transform(value, context)` produces the submitted value from a draft snapshot and preserves the value the user is typing.
+
+`dataIndex: ['profile', 'name']` supports nested fields; a string `dataIndex` is read as the complete field name, consistent with the read-only table. Updates run on an isolated draft, and modifying the row key is not allowed. When records contain mutable class instances, use `clone(record)` to define the snapshot behavior.
 
 `onValueChange(value, context)` can return a `Partial<Row>` to update other linked fields; one input updates the draft only once. The context contains `key / column / name / value / draft / original / isNew`, where draft and original are isolated copies.
 
@@ -161,7 +176,27 @@ For submitting once from an external master form, validating all drafts without 
 
 ### useTableEditable configuration
 
+`useTableEditable<TRecord>(options)` inherits every `UseTableEditOptions<TRecord>` option except `toDraft / toValue`, including `rowKey`, `mode`, `dataSource`, `onChange`, validation and save callbacks. See [useTableEdit API](/en/guide/editing#api) for all row-level options; use column `editor.convertValue / transform` for value conversion. The additional options are listed below.
+
 <!-- @api: reference editable-options -->
+
+### useTableEditable return value
+
+The return value includes [all useTableEdit state and methods](/en/guide/editing#api), such as `isEditing(key)`, `start(record)`, `save(key)`, `getValues()` and `validateAll()`, plus the two methods below.
+
+<!-- @api: reference editable-return -->
+
+### TableEditableCellContext
+
+`getCell(context)` returns a control context with the following fields. Custom controls read `value / fieldProps / options` and call `onChange` to update the draft.
+
+<!-- @api: reference editable-cell-context -->
+
+### VTableEditCell Props
+
+Pass the complete `bodyCell` context in templates. Use `v-if="edit.getCell(cell)"` to show an editor while preserving normal display for the other cells.
+
+<!-- @api: reference edit-cell-props -->
 
 ### TableColumnEditor
 

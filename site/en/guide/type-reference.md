@@ -1,6 +1,6 @@
 # Type reference
 
-This page provides the TypeScript declarations and import entry for the APIs covered on this site. For component behavior, defaults and event semantics, see the [API Reference](/en/guide/api-reference). The core declarations share one hand-maintained file with the feature pages and are type-checked; the composable protocols show the public exports directly, with detailed parameters in the corresponding feature guides.
+This page provides the TypeScript declarations and import entry for the APIs covered on this site. For component behavior, defaults and event semantics, see the [API Reference](/en/guide/api-reference). The core declarations share one hand-maintained file with the feature pages and are type-checked; the query, editing and column preference protocols show complete interface members and function signatures checked against the public package entry.
 
 We recommend importing all public types from `@vtable-guild/vtable-guild`. `CSSProperties`, `VNodeChild`, `VNode`, `Plugin` and `InjectionKey` in the declarations come from Vue; theme configs use `typeof` on the public theme constants to keep the readonly properties and literals of the source. Interfaces labelled "documentation helper" only describe component props and are not package exports.
 
@@ -354,7 +354,7 @@ All 10 built-in control keys registered by `createAntdvTableControls` and `creat
 
 ### TableControlValueType
 
-The extensible type used by query field `valueType`, column `query.valueType` and `editor.valueType`. Built-in keys have completion suggestions; custom strings require matching `controls` entries. This type intentionally accepts arbitrary strings and does not guarantee spelling checks. Use `TableBuiltinControlValueType` when only built-in keys are allowed.
+The extensible type used by query field `valueType`, column `search.valueType` and `editor.valueType`. Built-in keys have completion suggestions; custom strings require matching `controls` entries. This type intentionally accepts arbitrary strings and does not guarantee spelling checks. Use `TableBuiltinControlValueType` when only built-in keys are allowed.
 
 <<< @/.vitepress/type-declarations/features.ts#TableControlValueType
 
@@ -368,7 +368,19 @@ The extensible type used by query field `valueType`, column `query.valueType` an
 
 `UseTableEditOptions<TRecord>` defines the stable row key, single-row / multi-row mode, and the clone, validation, save and cancel callbacks. `TableEditContext` provides the original snapshot, the new-row flag and an AbortSignal; a failed validation returns `TableEditValidationErrors`, and errors are classified as `TableEditError`. The return value covers draft access, editing keys, saving state, added rows and more. See [Editing](/en/guide/editing).
 
-<<< @/.vitepress/type-declarations/features.ts#EditingProtocol
+<<< @/.vitepress/type-declarations/features.ts#RowEditingProtocol
+
+### useTableEditable
+
+`UseTableEditableOptions<TRecord>` inherits the row editing options, with conversions provided by each column's `convertValue / transform`. The return value inherits all state and methods from `useTableEdit` and adds `getCell` and `renderEditor`. The declarations below also list the row data in `TableEditableCellContext`; see [VTableQuery](#vtablequery) above for the host control context and registry declarations. `VTableEditCellProps` is a documentation helper describing the component inputs. See the [Column editing API](/en/guide/editable-columns#api) for usage.
+
+<<< @/.vitepress/type-declarations/features.ts#ColumnEditableProtocol
+
+### useColumnState
+
+`UseColumnStateOptions` configures default preferences, storage and versioning; `TableColumnState` stores visibility, pinning and order by stable column path. The returned `columns` is a writable computed and `state` is a readonly computed; `setState / reset / restore / save` all return `void`. See the [Column preference API](/en/guide/column-display#api) for the full options and methods.
+
+<<< @/.vitepress/type-declarations/features.ts#ColumnStateProtocol
 
 ### Field renderers
 

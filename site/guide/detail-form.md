@@ -77,7 +77,7 @@ edit.add(undefined, { position: 'bottom', mode: 'source' })
 
 ## API
 
-明细表单使用 `useTableEdit` / `useTableEditable` 的以下选项和返回值，其余见[编辑](/guide/editing#api)。
+以下列出本页明细场景使用的选项和返回值。全部行编辑 API 集中在 [useTableEdit 完整 API](/guide/editing#api)；列控件配置和接入见 [useTableEditable API](/guide/editable-columns#api)。
 
 ### 选项
 

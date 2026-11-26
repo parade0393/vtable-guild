@@ -1,6 +1,6 @@
 # API Reference
 
-This page is the component behavior reference: look up props, events, slots, defaults and controlled-mode rules.
+This page provides component behavior reference and a composable index: look up props, events, slots, defaults, controlled-mode rules, and function options, state and methods.
 
 For the full relationships of TypeScript types such as `TableColumnsType`, `Breakpoint` and `RowSelection`, see the [Type reference](/en/guide/type-reference). The complete [Type Declarations](#type-declarations) at the end of this page let you look up parameters and return values directly.
 
@@ -26,6 +26,12 @@ import {
   type TableInstance,
 } from '@vtable-guild/vtable-guild'
 ```
+
+## Composable index {#composable-api}
+
+Find a function by name below and open its complete API. Feature pages keep the usage examples, while their API sections collect options and return values. Import all these functions from `@vtable-guild/vtable-guild`.
+
+<!-- @api: reference composable-index -->
 
 ## Toolbar and column settings
 
@@ -224,6 +230,46 @@ For sort, filter and paginate events, `extra.currentDataSource` is the processed
 ### VTableSummary.Cell Props
 
 <!-- @api: reference summary-cell-props -->
+
+## Low-level composables
+
+These functions support custom headers, draggable rows and themed components. When using `VTable` column definitions, `rowDraggable` and theme configuration, the component handles the corresponding wiring.
+
+### useColumns {#use-columns-api}
+
+`useColumns<TRecord extends Record<string, unknown>>(columns)` accepts a column getter and returns parsing results that react to column changes. Apply visibility, responsive filtering and ordering in the supplied getter first.
+
+<!-- @api: reference columns-parameters -->
+
+<!-- @api: reference columns-return -->
+
+Each header in `headerRows` has the structure below. `HeaderCellMeta` describes the inferred function return structure; read its fields as shown in the table.
+
+<!-- @api: reference columns-header-meta -->
+
+### useRowDragSort {#use-row-drag-sort-api}
+
+`useRowDragSort<TRecord extends Record<string, unknown>>(options)` computes a new row order through native HTML5 dragging. Bind the result of `getBindings(record, index)` to a `tr`, then write data back in `onDrop`. Tree nodes move before or after the target row and retain their subtrees.
+
+<!-- @api: reference row-drag-options -->
+
+<!-- @api: reference row-drag-return -->
+
+`RowDragDropTarget` is `{ key: Key, position: 'before' | 'after' }`. `RowDragBindings` contains the native attributes and events below; disabled rows still forward user handlers. For the table's built-in dragging, see [Row drag sorting](/en/guide/row-drag-sort).
+
+<!-- @api: reference row-drag-bindings -->
+
+### useTheme {#use-theme-api}
+
+Call `useTheme<T extends ThemeConfig>(componentName, defaultTheme, props, options?)` in a custom component's `setup`. It combines classes in the order default theme, global `theme[componentName]`, then instance `ui`, and its returned slot functions read the current reactive state.
+
+<!-- @api: reference theme-parameters -->
+
+<!-- @api: reference theme-options -->
+
+<!-- @api: reference theme-return -->
+
+`CompatClassConfig` has optional `slots?: Record<string, string>` and `variants?: Record<string, Record<string, Record<string, string>>>` fields. Slot keys come from the default theme at creation; a `defaultTheme` ref can update configuration for existing keys. See [Theme overrides](/en/guide/theme-overrides) for global and instance configuration.
 
 ## Related pages
 

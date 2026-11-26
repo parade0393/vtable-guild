@@ -97,10 +97,10 @@ const { columns, state, setState, reset, restore, save } = useColumnState(baseCo
 
 ### Storage, versions and restoring
 
-- With `storageKey` configured, preferences are written to storage automatically when they change and read in `onMounted`; nothing is read during server-side rendering. `storageType` can be `localStorage` / `sessionStorage`, or you can pass a `storage` that implements synchronous `getItem / setItem / removeItem`. Without `storageKey`, no storage is read or written.
-- `version` defaults to `1` and is written together with the preferences. When the version does not match on read, the saved preferences are ignored and the table displays the source definitions and `defaultValue`.
+- With `storageKey` configured, preference changes write to storage automatically. Creation inside component `setup` restores after mount; creation outside a component attempts restoration immediately. Server environments have no browser storage to read unless a custom `storage` is supplied. `storageType` can be `localStorage` / `sessionStorage`, or you can pass a `storage` that implements synchronous `getItem / setItem / removeItem`. Without `storageKey`, no storage is read or written.
+- `version` defaults to `1` and is stored with the preferences. On initial load, a version mismatch leaves the table using the source columns and `defaultValue`.
 - Adding or removing columns in the source definitions does not require bumping `version`: added columns use the source definitions, and removed columns are ignored. Users with saved preferences, however, see added columns at the end of their fixed region. Bump `version` when you want new columns to appear at their defined position, or when you changed the default visibility, fixing or order and want everyone to see the new defaults; bumping discards the saved preferences of all users.
-- `restore` re-reads the preferences from storage and is already called once automatically on mount; it keeps the current preferences when there is no storage or the version does not match. When another tab modifies the same preferences, call it in the `storage` event of `window` to sync.
+- `restore()` runs once during initialization or on mount. A missing item, a read or JSON parsing error, or a version mismatch leaves the current preferences intact. A matching version applies stored column preferences on top of `defaultValue`. For example, with the default version, reading `{"version":1,"state":null}` replaces current preferences with the defaults. Call `restore()` from the window's `storage` event to pick up changes from another tab.
 - `save` writes the current preferences to storage. Preference changes and `reset` both save automatically, so you usually do not need to call it; after bumping `version`, old data is only overwritten the next time the user changes a preference, so call it once to overwrite immediately.
 - Unavailable storage and JSON errors are reported through `onError(error)` and do not affect rendering.
 
@@ -223,6 +223,24 @@ With the configuration above, the columns render in the order `status â†’ name â
 
 `TRecord` is the application row type. See [API Reference](/en/guide/api-reference) for the full table configuration.
 
+### useColumnState parameters and options {#column-state-api}
+
+`useColumnState<TRecord>(source, options?)` combines source column definitions and serializable user preferences. The complete parameters, options and return values are listed below.
+
+<!-- @api: reference column-state-parameters -->
+
+<!-- @api: reference column-state-options -->
+
+### useColumnState return value
+
+<!-- @api: reference column-state-return -->
+
+### TableColumnState / TableColumnStateValue
+
+`TableColumnState = Record<string, TableColumnStateValue>`, with keys provided by the returned `state`. Save and restore the complete state to preserve generated column paths; each column preference has the fields below.
+
+<!-- @api: reference column-state-value -->
+
 ### Props
 
 <!-- @api: props column-display -->
@@ -256,6 +274,8 @@ The table lists the default values for light mode. Dark mode can be overridden s
 `visible` and `responsive` belong to the column configuration, and `columnOrder` belongs to the table configuration. The props / column configuration are excerpts of the relevant fields; `DisplayColumnFields` and `ColumnOrderFields` are documentation helper interfaces, not package exports. See [Type reference](/en/guide/type-reference) for the full declarations.
 
 ::: details View type declarations
+
+<<< @/.vitepress/type-declarations/features.ts#ColumnStateProtocol
 
 <<< @/.vitepress/type-declarations/column-settings.ts#TableColumnSettingsSize
 
