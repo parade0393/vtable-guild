@@ -39,6 +39,37 @@ export const composableApiTables = {
   'editable-return': {
     headers: ['方法', '类型', '说明'],
     rows: [
+      ['`trigger`', "`'manual' \\| 'click'`", '当前编辑触发模式。'],
+      [
+        '`activeCells`',
+        '`ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>`',
+        '单元格触发模式下各行当前激活的单元格映射。',
+      ],
+      [
+        '`canEditCell`',
+        "`(context: Pick<CustomRenderContext<TRecord>, 'record' \\| 'column'>) => boolean`",
+        '判断单元格在未编辑态是否可点击进入编辑（检查 editor、editable、readonly 与 disabled）。',
+      ],
+      [
+        '`startCell`',
+        '`(record: TRecord, column: ColumnType<TRecord>) => Promise<boolean>`',
+        '激活指定单元格编辑，先提交冲突的活动单元格。',
+      ],
+      [
+        '`commitCell`',
+        '`(key: Key, column?: ColumnType<TRecord>) => Promise<boolean>`',
+        '提交活动单元格；整行草稿无变更时直接退出且不调用 onSave。',
+      ],
+      [
+        '`cancelCell`',
+        '`(key: Key, column?: ColumnType<TRecord>) => Promise<boolean>`',
+        '取消活动单元格，保留借用草稿或缓存新增行。',
+      ],
+      [
+        '`ui`',
+        '`Partial<Record<TableEditCellUiSlots, string>> \\| undefined`',
+        '透传给编辑单元格与触发器的 slot class 覆盖。',
+      ],
       [
         '`getCell`',
         "`(context: Pick<CustomRenderContext<TRecord>, 'record' \\| 'column'>) => TableEditableCellContext<TRecord> \\| undefined`",
@@ -46,7 +77,7 @@ export const composableApiTables = {
       ],
       [
         '`renderEditor`',
-        '`(context: CustomRenderContext<TRecord>) => VNodeChild`',
+        '`(context: CustomRenderContext<TRecord>, ui?: Partial<Record<TableEditCellUiSlots, string>>) => VNodeChild`',
         '渲染注册的宿主编辑器。在 TSX 的 `bodyCell` 中传入 `{ ...cell, value: cell.text, renderIndex: cell.index }`。没有编辑上下文时返回 `undefined`，表格继续使用只读展示。',
       ],
     ],
@@ -78,7 +109,11 @@ export const composableApiTables = {
         '共享控件协议字段；getCell 返回的编辑上下文为 false，只读字段使用展示回退。',
       ],
       ['`loading`', '`boolean`', '字典加载状态；未接字典时为 false。'],
-      ['`error`', '`string \\| undefined`', '当前字段的校验错误。'],
+      [
+        '`error`',
+        '`string \\| undefined`',
+        '当前字段的校验错误，或在单元格模式下回退显示行级错误。',
+      ],
       ['`id`', '`string \\| undefined`', '共享控件协议的可选 ID；当前列编辑接线不填充。'],
       ['`name`', '`string \\| undefined`', '字段路径；数组 dataIndex 转为点分路径。'],
       ['`mode`', "`'query' \\| 'edit'`", '共享控件协议字段；列编辑为 edit。'],
@@ -87,6 +122,21 @@ export const composableApiTables = {
         '`{ grouped: boolean; getPopupContainer: () => HTMLElement } \\| undefined`',
         '共享控件协议的筛选弹层上下文；当前列编辑接线不填充。',
       ],
+      [
+        '`cellEdit`',
+        '`TableControlCellEditBridge \\| undefined`',
+        '单元格触发编辑模式下的提交、取消与弹层状态桥接。',
+      ],
+      [
+        '`autoFocusToken`',
+        '`number \\| undefined`',
+        '本次点击激活的一次性聚焦令牌，避免虚拟滚动或整行编辑抢焦点。',
+      ],
+      [
+        '`consumeAutoFocus`',
+        '`((token: number) => boolean) \\| undefined`',
+        '消费一次性聚焦令牌，仅首次调用返回 true。',
+      ],
     ],
   },
   'edit-cell-props': {
@@ -94,7 +144,7 @@ export const composableApiTables = {
     rows: [
       [
         '`edit`',
-        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'>`",
+        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> & Partial<Pick<UseTableEditableReturn<TRecord>, 'trigger' \\| 'getCell' \\| 'canEditCell' \\| 'startCell' \\| 'ui'>>`",
         '必填',
         '传入 useTableEditable 返回值，或提供同一 renderEditor 协议的对象。',
       ],
@@ -103,6 +153,14 @@ export const composableApiTables = {
         '`TableBodyCellSlotProps<TRecord>`',
         '必填',
         'VTable bodyCell 的完整插槽上下文。组件将 text/index 转为编辑渲染器的 value/renderIndex。',
+      ],
+      ['`emptyText`', '`string`', '-', '单元格点击编辑只读触发态为空时的兜底文案。'],
+      ['`editIcon`', '`boolean`', '`true`', '是否在悬停或聚焦触发器时显示编辑图标。'],
+      [
+        '`ui`',
+        '`Partial<Record<TableEditCellUiSlots, string>>`',
+        '-',
+        '覆盖当前单元格的编辑或触发器 slot class。',
       ],
     ],
   },

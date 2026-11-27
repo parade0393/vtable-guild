@@ -71,103 +71,49 @@ export function omitCellProps(props: CellAdditionalProps | undefined): Record<st
   return rest
 }
 
-export function resolveBodyCell<TRecord extends Record<string, unknown>>(options: {
-  text: unknown
-  record: TRecord
-  rowIndex: number
-  column: ColumnType<TRecord>
+interface CellDisplayOptions<TRecord extends object> {
   columnEmptyText?: VNodeChild | false
   renderers?: TableFieldRenderers<TRecord>
   locale?: string
-  bodyCell?: ((props: TableBodyCellSlotProps<TRecord>) => VNodeChild) | undefined
-  transformCellText?:
-    | ((options: {
-        text: unknown
-        column: ColumnType<TRecord>
-        record: TRecord
-        index: number
-      }) => unknown)
-    | undefined
-}): ResolvedBodyCell {
-  const { text, record, rowIndex, column, bodyCell, transformCellText } = options
+}
 
-  const customCellProps = column.customCell?.(record, rowIndex, column)
-  const transformedText = transformCellText
-    ? transformCellText({
-        text,
-        column,
-        record,
-        index: rowIndex,
-      })
-    : text
+export type CellDisplay = Pick<
+  ResolvedBodyCell,
+  'content' | 'tooltipText' | 'status' | 'presentation' | 'progress'
+>
 
-  const enumValue = resolveValueEnum(column.valueEnum, transformedText)
-  const defaultText = enumValue
-    ? enumValue.text
-    : typeof transformedText === 'boolean'
-      ? String(transformedText)
-      : transformedText
-  let content = (defaultText ??
-    (options.columnEmptyText === false ? '' : options.columnEmptyText) ??
-    '') as VNodeChild
-  let renderCellProps: CellAdditionalProps | undefined
-  let customContent = false
-  let tooltipText = resolveTooltipText(defaultText)
-  let status = enumValue?.status
-  let presentation: TableFieldRenderResult['presentation']
-  let progress: TableFieldRenderResult['progress']
-
-  if (column.customRender) {
-    customContent = true
-    const rendered = column.customRender({
-      text: transformedText,
-      value: transformedText,
-      record,
-      index: rowIndex,
-      renderIndex: rowIndex,
-      column,
-    })
-
-    if (isRenderedCell(rendered)) {
-      content = rendered.children
-      renderCellProps = rendered.props
-    } else {
-      content = rendered
-    }
-  } else if (bodyCell) {
-    const slotContent = bodyCell({
-      text: transformedText,
-      record,
-      index: rowIndex,
-      column,
-    })
-    if (ensureValidVNode(slotContent) !== null) {
-      customContent = true
-      content = slotContent
-    }
+export function resolveCellLabel<TRecord extends object>({
+  column,
+  text,
+}: TableBodyCellSlotProps<TRecord>) {
+  const item = resolveValueEnum(column.valueEnum, text)
+  const content = item ? item.text : typeof text === 'boolean' ? String(text) : text
+  return {
+    content: content as VNodeChild,
+    tooltipText: resolveTooltipText(content),
+    status: item?.status,
   }
+}
 
-  // Explicit render functions and nonempty body slots keep their existing priority.
-  // Nullish values keep the shared empty-value contract without calling field renderers.
-  if (!customContent && column.valueType && transformedText != null) {
+export function resolveCellDisplay<TRecord extends object>(
+  cell: TableBodyCellSlotProps<TRecord>,
+  options: CellDisplayOptions<TRecord>,
+): CellDisplay {
+  const { column, text } = cell
+  const label = resolveCellLabel(cell)
+  const { valueType } = column
+  if (valueType && text != null) {
     const defaults = defaultTableRenderers as TableFieldRenderers<TRecord>
     const registry = options.renderers ?? defaults
-    const renderer = Object.prototype.hasOwnProperty.call(registry, column.valueType)
-      ? registry[column.valueType]
-      : defaults[column.valueType]
+    const renderer = Object.prototype.hasOwnProperty.call(registry, valueType)
+      ? registry[valueType]
+      : defaults[valueType]
     if (renderer) {
-      const context = {
-        text: transformedText,
-        value: transformedText,
-        record,
-        index: rowIndex,
-        renderIndex: rowIndex,
-        column,
-      }
+      const context = { ...cell, value: text, renderIndex: cell.index }
       const rendered = renderer({
         ...context,
-        displayValue: defaultText as VNodeChild,
-        status,
+        displayValue: label.content,
+        status: label.status,
         fieldProps:
           typeof column.fieldProps === 'function'
             ? column.fieldProps(context)
@@ -175,29 +121,79 @@ export function resolveBodyCell<TRecord extends Record<string, unknown>>(options
         locale: options.locale,
       })
       if (isFieldRenderResult(rendered)) {
-        const result = rendered
-        content = result.children
-        tooltipText = result.tooltipText ?? resolveTooltipText(result.children)
-        status = result.status
-        presentation = result.presentation
-        progress = result.progress
-      } else {
-        content = rendered
-        tooltipText = resolveTooltipText(rendered)
+        return {
+          content: rendered.children,
+          tooltipText: rendered.tooltipText ?? resolveTooltipText(rendered.children),
+          status: rendered.status,
+          presentation: rendered.presentation,
+          progress: rendered.progress,
+        }
       }
+      return { content: rendered, tooltipText: resolveTooltipText(rendered), status: label.status }
     }
+  }
+
+  return {
+    ...label,
+    content:
+      label.content ?? (options.columnEmptyText === false ? '' : options.columnEmptyText) ?? '',
+  }
+}
+
+export function resolveBodyCell<TRecord extends Record<string, unknown>>(
+  options: CellDisplayOptions<TRecord> & {
+    text: unknown
+    record: TRecord
+    rowIndex: number
+    column: ColumnType<TRecord>
+    bodyCell?: ((props: TableBodyCellSlotProps<TRecord>) => VNodeChild) | undefined
+    transformCellText?:
+      | ((options: {
+          text: unknown
+          column: ColumnType<TRecord>
+          record: TRecord
+          index: number
+        }) => unknown)
+      | undefined
+  },
+): ResolvedBodyCell {
+  const { text, record, rowIndex, column, bodyCell, transformCellText } = options
+  const customCellProps = column.customCell?.(record, rowIndex, column)
+  const cell = {
+    text: transformCellText ? transformCellText({ text, column, record, index: rowIndex }) : text,
+    record,
+    index: rowIndex,
+    column,
+  }
+
+  let custom: { content: VNodeChild } | undefined
+  let renderCellProps: CellAdditionalProps | undefined
+  if (column.customRender) {
+    const rendered = column.customRender({ ...cell, value: cell.text, renderIndex: rowIndex })
+    if (isRenderedCell(rendered)) {
+      custom = { content: rendered.children }
+      renderCellProps = rendered.props
+    } else {
+      custom = { content: rendered }
+    }
+  } else if (bodyCell) {
+    const slotContent = bodyCell(cell)
+    if (ensureValidVNode(slotContent) !== null) custom = { content: slotContent }
   }
 
   const colSpan = getCellSpan(renderCellProps, 'colSpan') ?? getCellSpan(customCellProps, 'colSpan')
   const rowSpan = getCellSpan(renderCellProps, 'rowSpan') ?? getCellSpan(customCellProps, 'rowSpan')
 
+  const display: CellDisplay = custom
+    ? { content: custom.content, tooltipText: resolveCellLabel(cell).tooltipText }
+    : resolveCellDisplay(cell, options)
   return {
-    content,
-    tooltipText,
-    copyText: resolveTooltipText(transformedText),
-    status: customContent ? undefined : status,
-    presentation: customContent ? undefined : presentation,
-    progress: customContent ? undefined : progress,
+    content: display.content,
+    tooltipText: display.tooltipText,
+    status: display.status,
+    presentation: display.presentation,
+    progress: display.progress,
+    copyText: resolveTooltipText(cell.text),
     customCellProps,
     renderCellProps,
     colSpan: colSpan ?? 1,
@@ -212,7 +208,7 @@ export function resolveBodyCell<TRecord extends Record<string, unknown>>(options
  * - `{ showTitle: false }` → 启用省略，不显示 tooltip（即不渲染 hover 内容卡片）
  * - 其它 falsy → 不启用省略
  */
-export function getEllipsisConfig(column: ColumnType): {
+export function getEllipsisConfig(column: Pick<ColumnType, 'ellipsis'>): {
   enabled: boolean
   showTitle: boolean
 } {

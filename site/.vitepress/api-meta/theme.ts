@@ -496,6 +496,24 @@ export const tableUiSlots = {
     'editing',
     'editable-columns',
   ]),
+  editTrigger: slot(
+    'edit',
+    '单元格点击编辑模式下的可点击触发按钮。',
+    'Interactive trigger button for click-to-edit cells.',
+    ['editing', 'editable-columns'],
+  ),
+  editTriggerValue: slot(
+    'edit',
+    '单元格点击编辑触发器内的展示文本容器。',
+    'Display text wrapper inside the click-to-edit cell trigger.',
+    ['editing', 'editable-columns'],
+  ),
+  editTriggerIcon: slot(
+    'edit',
+    '单元格悬停或聚焦时显示的编辑图标容器。',
+    'Edit icon wrapper revealed on cell hover or focus.',
+    ['editing', 'editable-columns'],
+  ),
 
   resizeHandle: slot('resize', '列宽拖拽手柄。', 'Column resize handle.', ['column-resize']),
 

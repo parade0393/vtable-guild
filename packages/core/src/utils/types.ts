@@ -157,7 +157,14 @@ export interface VTableGuildTableSelectionLocale {
 
 export interface VTableGuildTableLocale {
   tree?: { expand: string; collapse: string; retry: string }
-  cell?: { copy: string; copied: string; copyFailed: string }
+  cell?: {
+    copy: string
+    copied: string
+    copyFailed: string
+    edit?: string
+    clickToEdit?: string
+    cancelEdit?: string
+  }
   header: VTableGuildTableHeaderLocale
   filterDropdown: VTableGuildTableFilterDropdownLocale
   empty: VTableGuildTableEmptyLocale

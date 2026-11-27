@@ -133,17 +133,47 @@ const renderTable = () => (
 
 When a cell has no editor, `renderEditor` returns `undefined` and the table renders its usual read-only content. The template's `v-if="edit.getCell(cell)"` preserves the same fallback. The application can handle its action column in `bodyCell` and use host buttons and confirmation dialogs to call `start(record)`, `save(key)` and `cancel(key)`. A column's `customRender` takes precedence over `bodyCell`.
 
-`editor: false` or no editor configuration means no wiring; `editor.editable / readonly / disabled` accept booleans and callbacks that receive the row context. readonly / editable=false use the read-only display, while disabled keeps the control and blocks updates. Conversion and validation still run for every field that has an editor configured, which keeps the input/output formats of read-only fields consistent.
+A column with `editor: false` or no editor configuration keeps its read-only display. `editor.editable / readonly / disabled` accept booleans and callbacks that receive the row context. In the row editing example above, `readonly` or `editable: false` shows the read-only value, and `disabled` keeps the control and blocks updates. Conversion and validation still run for every field with an editor.
+
+### Click a cell to edit
+
+Reuse `rows`, `columns` and `controls` from the example above. Replace the editing setup and template with the following.
+
+```ts
+const edit = useTableEditable<Row>({
+  trigger: 'click',
+  rowKey: 'id',
+  columns,
+  controls,
+  dataSource: rows,
+  onChange: (value) => {
+    rows.value = value
+  },
+})
+const { records } = edit
+```
+
+```vue
+<VTable :columns="columns" :data-source="records" row-key="id">
+  <template #bodyCell="cell">
+    <VTableEditCell v-if="edit.getCell(cell) || edit.canEditCell(cell)" :edit="edit" :cell="cell" />
+  </template>
+</VTable>
+```
+
+`canEditCell(cell)` shows the edit button for eligible cells. `getCell(cell)` keeps the active control and its validation message visible. If `editable` becomes false or `readonly / disabled` becomes true during editing, the control blocks further input and shows a **Cancel editing** button. If the condition allows editing again, you can correct the current draft. If clearing the field itself triggered the restriction, cancel to restore the previous value and reopen the cell.
 
 ## Conversion, linkage and validation
 
-`convertValue(value, context)` converts a source value into a control value when editing starts. Each `validateAll()` run uses the current drafts for open rows and calls `convertValue` to create temporary drafts for the remaining source rows. `transform(value, context)` produces the submitted value from a draft snapshot and preserves the value the user is typing.
+`convertValue(value, context)` converts a source value into a control value when editing starts. In click mode, function-based `editable`, `readonly`, and `disabled` conditions also receive the converted field and row. Open rows reuse their current drafts. Each `validateAll()` run creates temporary drafts for the remaining source rows. `transform(value, context)` produces the submitted value from a draft snapshot and preserves the value the user is typing.
 
-`dataIndex: ['profile', 'name']` supports nested fields; a string `dataIndex` is read as the complete field name, consistent with the read-only table. Updates run on an isolated draft, and modifying the row key is not allowed. When records contain mutable class instances, use `clone(record)` to define the snapshot behavior.
+`dataIndex: ['profile', 'name']` supports nested fields. A string `dataIndex` is read as the complete field name, consistent with the read-only table. Updates run on an isolated draft with a stable row key. When records contain mutable class instances, use `clone(record)` to define the snapshot behavior. For classes with private fields, `isDraftEqual(draft, baseline)` can compare the entire row, including linked fields. Return `true` when the draft matches the row as it was when the cell opened.
 
 `onValueChange(value, context)` can return a `Partial<Row>` to update other linked fields; one input updates the draft only once. The context contains `key / column / name / value / draft / original / isNew`, where draft and original are isolated copies.
 
 Saving first runs the column `validate`; once the field rules pass, it runs the row-level `validate` you passed in once, then performs the submission transform and `onSave`. A string returned by field validation is shown below the control; row-level validation can return `{ message, fields }`, where fields uses dot-separated field paths. When wiring a host form, put the form's validate in the row-level validate to avoid validating again in onSave. On failure the draft is kept, and `savingKeys / cancellingKeys` disable the controls of the current row.
+
+In click mode, `commitCell(key)` validates the active column and `save(key)` validates the whole row. If a blur commit is still validating, a concurrent `save(key)` checks the remaining columns before calling `onSave`. If the cell has already called `onSave`, the table accepts the confirmed record and its key. A failed whole-row check returns `undefined` to the row caller and exposes the validation error in `errors`.
 
 `getCell(context)` returns the complete control context and supports custom controls and slots. To register an application type, just return a VNode:
 
@@ -182,7 +212,7 @@ For submitting once from an external master form, validating all drafts without 
 
 ### useTableEditable return value
 
-The return value includes [all useTableEdit state and methods](/en/guide/editing#api), such as `isEditing(key)`, `start(record)`, `save(key)`, `getValues()` and `validateAll()`, plus the two methods below.
+The return value includes [all useTableEdit state and methods](/en/guide/editing#api), such as `isEditing(key)`, `start(record)`, `save(key)`, `getValues()` and `validateAll()`, plus the cell editing APIs below.
 
 <!-- @api: reference editable-return -->
 
@@ -194,7 +224,7 @@ The return value includes [all useTableEdit state and methods](/en/guide/editing
 
 ### VTableEditCell Props
 
-Pass the complete `bodyCell` context in templates. Use `v-if="edit.getCell(cell)"` to show an editor while preserving normal display for the other cells.
+Pass the complete `bodyCell` context in templates. Row editing uses `v-if="edit.getCell(cell)"`. Click editing uses `v-if="edit.getCell(cell) || edit.canEditCell(cell)"` to mount both the active editor and the edit buttons.
 
 <!-- @api: reference edit-cell-props -->
 

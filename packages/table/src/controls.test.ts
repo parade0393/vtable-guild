@@ -156,4 +156,109 @@ describe.each([false, true])('host control adapter, element=%s', (element) => {
       })
     },
   )
+
+  it('exposes cellEdit commit policies and wires inline Enter/Escape without overwriting user handlers', () => {
+    expect(controls.text.cellEdit?.commitOn).toBe('blur')
+    expect(controls.digit.cellEdit?.commitOn).toBe('blur')
+    expect(controls.money.cellEdit?.commitOn).toBe('blur')
+    const selectPolicy = controls.select.cellEdit?.commitOn
+    expect(typeof selectPolicy).toBe('function')
+    if (typeof selectPolicy !== 'function') throw new Error('Missing select cellEdit policy')
+    expect(selectPolicy(context())).toBe('change')
+    expect(
+      selectPolicy(context({ fieldProps: element ? { multiple: true } : { mode: 'multiple' } })),
+    ).toBe('popup-close')
+
+    const commit = vi.fn()
+    const cancel = vi.fn()
+    const userKeydown = vi.fn()
+    const userPressEnter = vi.fn()
+    const vnode = controls.text(
+      context({
+        mode: 'edit',
+        fieldProps: { onKeydown: userKeydown, onPressEnter: userPressEnter },
+        cellEdit: { commit, cancel, setPopupOpen: vi.fn() },
+      }),
+    ) as VNode
+
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    vnode.props?.onKeydown(esc)
+    expect(userKeydown).toHaveBeenCalledOnce()
+    expect(cancel).toHaveBeenCalledOnce()
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
+    if (element) {
+      vnode.props?.onKeydown(enter)
+    } else {
+      vnode.props?.onPressEnter(enter)
+      expect(userPressEnter).toHaveBeenCalledOnce()
+    }
+    expect(commit).toHaveBeenCalledWith('explicit')
+  })
+
+  it.each([
+    ['select', false, 'change'],
+    ['select', true, 'popup-close'],
+    ['date', false, 'change'],
+    ['dateRange', false, 'popup-close'],
+    ['dateTime', false, 'popup-close'],
+    ['dateTimeRange', false, 'popup-close'],
+    ['time', false, 'popup-close'],
+  ] as const)(
+    'commits %s (multiple=%s) on %s and preserves host callbacks',
+    (type, multi, mode) => {
+      const visibility = element
+        ? 'onVisibleChange'
+        : type === 'select'
+          ? 'onDropdownVisibleChange'
+          : 'onOpenChange'
+      const onChange = vi.fn()
+      const onVisible = vi.fn()
+      const commit = vi.fn()
+      const setPopupOpen = vi.fn()
+      const ctx = context({
+        mode: 'edit',
+        fieldProps: {
+          ...(multi ? (element ? { multiple: true } : { mode: 'multiple' }) : {}),
+          onChange,
+          [visibility]: onVisible,
+        },
+        cellEdit: { autoOpen: true, commit, cancel: vi.fn(), setPopupOpen },
+      })
+      const props = (controls[type](ctx) as VNode).props!
+      const openProp = element ? 'automaticDropdown' : 'defaultOpen'
+      expect(props[openProp]).toBe(true)
+      const userOverride = { ...ctx, fieldProps: { ...ctx.fieldProps, [openProp]: false } }
+      expect((controls[type](userOverride) as VNode).props?.[openProp]).toBe(false)
+
+      props[visibility](true)
+      props[event]('selected')
+      props.onChange('selected', 'host metadata')
+      expect(ctx.onChange).toHaveBeenCalledOnce()
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('selected', 'host metadata')
+      expect(commit).toHaveBeenCalledTimes(mode === 'change' ? 1 : 0)
+      props[visibility](false)
+      expect(commit).toHaveBeenCalledExactlyOnceWith(mode)
+      expect(setPopupOpen.mock.calls).toEqual([[true], [false]])
+      expect(onVisible.mock.calls).toEqual([[true], [false]])
+
+      for (const fieldMode of ['query', 'edit'] as const) {
+        const manual = (controls[type]({ ...ctx, mode: fieldMode, cellEdit: undefined }) as VNode)
+          .props!
+        expect(manual[openProp]).toBeUndefined()
+        expect(manual.onChange).toBe(onChange)
+        expect(manual[visibility]).toBe(onVisible)
+      }
+    },
+  )
+
+  it('defaults text and numeric controls to autocomplete="off" while allowing fieldProps override', () => {
+    expect((controls.text(context()) as VNode).props?.autocomplete).toBe('off')
+    expect((controls.digit(context()) as VNode).props?.autocomplete).toBe('off')
+    expect((controls.money(context()) as VNode).props?.autocomplete).toBe('off')
+    expect(
+      (controls.text(context({ fieldProps: { autocomplete: 'email' } })) as VNode).props
+        ?.autocomplete,
+    ).toBe('email')
+  })
 })

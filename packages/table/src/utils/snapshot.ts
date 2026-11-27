@@ -1,3 +1,10 @@
+import { toRaw } from 'vue'
+
+/** Pass custom cloners the row data and only the row, including when used as an array callback. */
+export function createRecordCloner<T extends object>(custom?: (record: T) => T): (record: T) => T {
+  return custom ? (record) => custom(toRaw(record)) : (record) => snapshot(record)
+}
+
 /** Clone ordinary state values while preserving cycles and shared references. */
 export function snapshot<T>(value: T, seen = new WeakMap<object, unknown>()): T {
   if (!value || typeof value !== 'object') return value

@@ -5,6 +5,7 @@ import {
   onScopeDispose,
   shallowRef,
   toValue,
+  triggerRef,
   watch,
 } from 'vue'
 import type { Key } from '../types/column'
@@ -12,15 +13,17 @@ import type {
   TableEditContext,
   TableEditAddConfig,
   TableEditError,
+  TableEditValidationErrors,
   TableEditValidationResult,
   UseTableEditOptions,
   UseTableEditReturn,
 } from '../types/editing'
-import { snapshot } from '../utils/snapshot'
+import { createRecordCloner, snapshot } from '../utils/snapshot'
 import { stateEqual } from '../utils/stateEqual'
 
 interface EditEntry<TRecord> {
   draft: TRecord
+  revision: number
   original: TRecord | undefined
   isNew: boolean
   position: 'top' | 'bottom'
@@ -32,17 +35,56 @@ interface EditOperation<TResult> {
   resolve: (record: TResult) => void
 }
 
+interface SaveOperation<T> extends EditOperation<T | undefined> {
+  saveRow?: () => Promise<T | undefined>
+}
+
+type RowValidator<T extends object> = NonNullable<UseTableEditOptions<T>['validate']>
+
+interface CellValidation<T extends object> {
+  /** Validate the active column's rules. */
+  validate: RowValidator<T>
+  validateRemaining: RowValidator<T>
+  validateRow?: RowValidator<T>
+}
+
+function validationError(errors: TableEditValidationErrors | void): TableEditError | undefined {
+  if (errors?.message || Object.keys(errors?.fields ?? {}).length)
+    return { ...errors, type: 'validation', message: errors?.message ?? 'Validation failed' }
+}
+
+function thrownValidationError(cause: unknown): TableEditError {
+  return {
+    type: 'validation',
+    message: cause instanceof Error ? cause.message : String(cause),
+    cause,
+  }
+}
+
 /** Row drafts and validation without coupling the table to a form or HTTP library. */
 export function useTableEdit<TRecord extends object>(
   options: UseTableEditOptions<TRecord>,
 ): UseTableEditReturn<TRecord> {
+  const { getDraftRevision: _getDraftRevision, ...edit } = createTableEdit(options)
+  return { ...edit, start: (record) => edit.start(record), save: (key) => edit.save(key) }
+}
+
+/** Internal row engine shared with column editing. Public row saves always request full validation. */
+export function createTableEdit<TRecord extends object>(
+  options: UseTableEditOptions<TRecord>,
+): Omit<UseTableEditReturn<TRecord>, 'save' | 'start'> & {
+  getDraftRevision: (key: Key) => number | undefined
+  start: (record: TRecord, acceptDraft?: (draft: TRecord) => boolean) => boolean
+  save: (key: Key, cell?: CellValidation<TRecord>) => Promise<TRecord | undefined>
+} {
   const entries = shallowRef(new Map<Key, EditEntry<TRecord>>())
   const failures = shallowRef(new Map<Key, TableEditError>())
-  const operations = shallowRef(new Map<Key, EditOperation<TRecord | undefined>>())
+  const operations = shallowRef(new Map<Key, SaveOperation<TRecord>>())
   const cancellations = shallowRef(new Map<Key, EditOperation<boolean>>())
   const validation = shallowRef<EditOperation<TableEditValidationResult<TRecord>>>()
   const pendingSource = shallowRef<TRecord[]>()
-  const clone = options.clone ?? ((record: TRecord) => snapshot(record))
+  const clone = createRecordCloner(options.clone)
+  let nextDraftRevision = 1
   let disposed = false
 
   function getKey(record: TRecord): Key {
@@ -250,16 +292,23 @@ export function useTableEdit<TRecord extends object>(
     return Promise.all([...entries.value.keys()].map(cancel))
   }
 
-  function begin(record: TRecord, isNew: boolean, position: 'top' | 'bottom' = 'bottom') {
+  function begin(
+    record: TRecord,
+    isNew: boolean,
+    position: 'top' | 'bottom' = 'bottom',
+    acceptDraft?: (draft: TRecord) => boolean,
+  ) {
     if (disposed) return false
     const key = getKey(record)
     if (entries.value.has(key)) return false
     if (options.mode !== 'multiple' && entries.value.size > 0) return false
     const original = isNew ? undefined : clone(record)
     const draft = editorDraft(record, key, original, isNew)
+    if (acceptDraft && !acceptDraft(draft)) return false
     invalidateValidation()
     entries.value = new Map(entries.value).set(key, {
       draft,
+      revision: 0,
       original,
       isNew,
       position,
@@ -314,13 +363,20 @@ export function useTableEdit<TRecord extends object>(
     invalidate(key)
     invalidateCancel(key)
     clearError(key)
-    entries.value = new Map(entries.value).set(key, { ...entry, draft: clone(draft) })
+    entries.value = new Map(entries.value).set(key, {
+      ...entry,
+      draft: clone(draft),
+      revision: nextDraftRevision++,
+    })
     return true
   }
 
-  function save(key: Key): Promise<TRecord | undefined> {
+  function save(key: Key, cell?: CellValidation<TRecord>): Promise<TRecord | undefined> {
     const existing = operations.value.get(key)
-    if (existing) return existing.promise
+    if (existing) {
+      if (!cell && existing.saveRow) return existing.saveRow()
+      return existing.promise
+    }
     const entry = entries.value.get(key)
     if (disposed || !entry || cancellations.value.has(key)) return Promise.resolve(undefined)
     invalidateValidation()
@@ -329,7 +385,26 @@ export function useTableEdit<TRecord extends object>(
     const promise = new Promise<TRecord | undefined>((done) => {
       resolve = done
     })
-    const operation = { controller: new AbortController(), promise, resolve }
+    let fullValidationRequested = false
+    let persistenceStarted = false
+    let rowPromise = promise
+    let lateRowError: TableEditError | undefined
+    const operation: SaveOperation<TRecord> = {
+      controller: new AbortController(),
+      promise,
+      resolve,
+    }
+    if (cell) {
+      operation.saveRow = () => {
+        fullValidationRequested = true
+        if (persistenceStarted && rowPromise === promise) {
+          // The cell has already submitted. Its accepted record still has to be published, even
+          // if whole-row validation fails for the caller joining that submission.
+          rowPromise = promise.then((saved) => (lateRowError ? undefined : saved))
+        }
+        return rowPromise
+      }
+    }
     operations.value = new Map(operations.value).set(key, operation)
     const active = () => !disposed && operations.value.get(key) === operation
     const context: TableEditContext<TRecord> = {
@@ -346,17 +421,41 @@ export function useTableEdit<TRecord extends object>(
       let stage: 'validation' | 'save' = 'validation'
       try {
         const submitted = clone(entry.draft)
-        const validation = await options.validate?.(clone(submitted), context)
+        let validation = await (cell?.validate ?? options.validate)?.(clone(submitted), context)
         if (!active()) return
-        if (validation?.message || Object.keys(validation?.fields ?? {}).length > 0) {
-          report({
-            ...validation,
-            type: 'validation',
-            message: validation?.message ?? 'Validation failed',
-          })
+        if (cell) {
+          const validateRemaining = async () => {
+            operation.saveRow = undefined
+            fullValidationRequested = false
+            const remaining = await cell.validateRemaining(clone(submitted), context)
+            if (remaining) {
+              validation = {
+                ...validation,
+                ...remaining,
+                fields: { ...validation?.fields, ...remaining.fields },
+              }
+            }
+          }
+          if (fullValidationRequested) await validateRemaining()
+          if (!active()) return
+          if (cell.validateRow && !validationError(validation)) {
+            try {
+              validation = await cell.validateRow(clone(submitted), context)
+            } catch (cause) {
+              validation = thrownValidationError(cause)
+            }
+            // A row caller can also join after the business rule has already started.
+            if (active() && fullValidationRequested) await validateRemaining()
+          }
+          if (!active()) return
+        }
+        const error = validationError(validation)
+        if (error) {
+          report(error)
           return
         }
         stage = 'save'
+        persistenceStarted = true
         const payload = submittedValue(key, { ...entry, draft: submitted }, context.signal)
         const response = await options.onSave?.(clone(payload), context)
         if (!active()) return
@@ -390,6 +489,15 @@ export function useTableEdit<TRecord extends object>(
         next.delete(key)
         entries.value = next
         clearError(key)
+        if (cell && fullValidationRequested) {
+          try {
+            lateRowError = validationError(await cell.validateRemaining(clone(submitted), context))
+          } catch (cause) {
+            lateRowError = thrownValidationError(cause)
+          }
+          if (!active()) return
+          if (lateRowError) reportError(acceptedKey, lateRowError)
+        }
         operation.resolve(result)
       } catch (cause) {
         report({
@@ -448,6 +556,7 @@ export function useTableEdit<TRecord extends object>(
           const entry = item.entry ?? {
             original: clone(item.record),
             draft: editorDraft(item.record, item.key, item.record, false),
+            revision: 0,
             isNew: false,
             position: 'bottom' as const,
           }
@@ -456,13 +565,8 @@ export function useTableEdit<TRecord extends object>(
             editContext(item.key, entry, operation.controller.signal),
           )
           if (!active()) return
-          if (error?.message || Object.keys(error?.fields ?? {}).length) {
-            errors.set(item.key, {
-              ...error,
-              type: 'validation',
-              message: error?.message ?? 'Validation failed',
-            })
-          }
+          const failure = validationError(error)
+          if (failure) errors.set(item.key, failure)
         } catch (cause) {
           if (!active()) return
           errors.set(item.key, {
@@ -536,6 +640,8 @@ export function useTableEdit<TRecord extends object>(
             }
             if (stateEqual(previousSource, records)) return
             previousSource = records?.map(clone)
+            // Custom clones read raw records. Refresh derived rows for nested reactive source edits.
+            if (options.clone) triggerRef(pendingSource)
             invalidateValidation()
           },
           { deep: true, flush: 'sync' },
@@ -568,6 +674,7 @@ export function useTableEdit<TRecord extends object>(
       return [...top, ...bottom]
     }),
     isEditing: (key) => entries.value.has(key),
+    getDraftRevision: (key) => entries.value.get(key)?.revision,
     getDraft: (key) => {
       const entry = entries.value.get(key)
       return entry ? clone(entry.draft) : undefined
@@ -580,7 +687,7 @@ export function useTableEdit<TRecord extends object>(
     getValues: () => compose(true),
     validateAll,
     reset,
-    start: (record) => begin(record, false),
+    start: (record, acceptDraft) => begin(record, false, 'bottom', acceptDraft),
     add,
     setDraft,
     save,

@@ -67,7 +67,7 @@ export const antdvTableTheme = {
       'last:before:bg-transparent',
     ].join(' '),
     td: [
-      'align-middle',
+      'group/cell align-middle',
       'bg-[color:var(--vtg-table-bg)]',
       'text-[color:var(--vtg-table-text-color)]',
       'border-b border-[color:var(--vtg-table-border-color)]',
@@ -111,6 +111,11 @@ export const antdvTableTheme = {
     editControl: 'min-w-0 [&>*]:w-full',
     editError:
       'block mt-[var(--vtg-editor-error-gap)] text-[length:var(--vtg-editor-error-font-size)] text-[color:var(--vtg-cell-error)]',
+    editTrigger:
+      'group/edit-trigger flex w-full min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 [text-align:inherit] [font:inherit] text-inherit cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-primary)]',
+    editTriggerValue: 'block min-w-0 flex-1',
+    editTriggerIcon:
+      'shrink-0 text-[color:var(--color-primary)] opacity-0 transition-opacity group-hover/cell:opacity-100 group-hover/edit-trigger:opacity-100 group-focus-visible/edit-trigger:opacity-100',
     cellProgressTrack:
       'block min-w-0 flex-1 overflow-hidden h-[var(--vtg-cell-progress-height)] rounded-[var(--vtg-cell-progress-radius)] bg-[color:var(--vtg-cell-progress-trail)]',
     cellProgressBar:

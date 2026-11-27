@@ -12,6 +12,7 @@ export {
   FullscreenExitOutlinedIcon,
   CheckCircleFilledIcon,
   CloseCircleFilledIcon,
+  EditOutlinedIcon,
 } from '@vtable-guild/icons'
 // 主题增强必须走 re-export 而不是 `import './augment'`：vite-plugin-dts 默认开启
 // clearPureImport，纯副作用 import 会在产出的 d.ts 里被剥掉，外部消费者就拿不到增强了。

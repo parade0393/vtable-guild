@@ -17,6 +17,28 @@ export type TableBuiltinControlValueType =
 /** Suggest built-in control keys while accepting custom keys from the controls registry. */
 export type TableControlValueType = TableBuiltinControlValueType | (string & Record<never, never>)
 
+export type TableControlCellCommitMode = 'blur' | 'change' | 'popup-close'
+
+export type TableControlCellCommitReason = TableControlCellCommitMode | 'explicit'
+
+export interface TableControlCellEditOptions {
+  /** Select how cell editing commits for this control; may depend on fieldProps (e.g. single vs multiple Select). */
+  commitOn?:
+    | TableControlCellCommitMode
+    | ((context: TableControlContext) => TableControlCellCommitMode)
+  /** Open the host popup automatically when entering cell edit mode. */
+  autoOpen?: boolean | ((context: TableControlContext) => boolean)
+}
+
+export interface TableControlCellEditBridge {
+  /** True while mounting and focusing a newly activated editor that requests an open popup. */
+  autoOpen?: boolean
+  commit: (reason?: TableControlCellCommitReason) => void
+  cancel: () => void
+  /** Track host popup open state so popup Esc / internal focus transfers do not prematurely commit or cancel. */
+  setPopupOpen: (open: boolean) => void
+}
+
 /** Shared by schema query fields and editable cells; host libraries remain optional. */
 export interface TableControlContext {
   value: unknown
@@ -36,6 +58,8 @@ export interface TableControlContext {
     grouped: boolean
     getPopupContainer: () => HTMLElement
   }
+  /** Present when the renderer is mounted for click-triggered cell editing. */
+  cellEdit?: TableControlCellEditBridge
 }
 
 export interface TableControlLightFilterOptions {
@@ -49,6 +73,7 @@ export interface TableControlLightFilterOptions {
 
 export type TableControlRenderer = ((context: TableControlContext) => VNodeChild) & {
   lightFilter?: TableControlLightFilterOptions
+  cellEdit?: TableControlCellEditOptions
 }
 
 /** Optional form renderer metadata on a controls registry. */

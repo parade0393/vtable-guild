@@ -132,17 +132,47 @@ const renderTable = () => (
 
 当前单元格没有编辑器时，`renderEditor` 返回 `undefined`，表格继续使用原有的只读展示。模板中的 `v-if="edit.getCell(cell)"` 保留相同的回退行为。业务可在 `bodyCell` 中单独处理操作列，用宿主 UI 库的按钮和确认框调用 `start(record)`、`save(key)` 和 `cancel(key)`。列上配置的 `customRender` 优先于 `bodyCell`。
 
-`editor: false` 或不配置 editor 表示不接线；`editor.editable / readonly / disabled` 支持布尔值和按行上下文回调。readonly / editable=false 使用只读展示，disabled 保留控件并禁止更新。转换与校验仍对所有配置了 editor 的字段执行，便于只读字段保持输入/输出格式一致。
+`editor: false` 或省略 editor 时，单元格保留只读展示。`editor.editable / readonly / disabled` 支持布尔值和按行上下文回调。在上述行编辑模式中，`readonly` 或 `editable: false` 使用只读展示，`disabled` 保留控件并禁止更新。转换与校验仍对所有配置了 editor 的字段执行。
+
+### 点击单元格编辑
+
+沿用上例的 `rows`、`columns` 和 `controls`，将编辑初始化及模板改为下面的写法。
+
+```ts
+const edit = useTableEditable<Row>({
+  trigger: 'click',
+  rowKey: 'id',
+  columns,
+  controls,
+  dataSource: rows,
+  onChange: (value) => {
+    rows.value = value
+  },
+})
+const { records } = edit
+```
+
+```vue
+<VTable :columns="columns" :data-source="records" row-key="id">
+  <template #bodyCell="cell">
+    <VTableEditCell v-if="edit.getCell(cell) || edit.canEditCell(cell)" :edit="edit" :cell="cell" />
+  </template>
+</VTable>
+```
+
+`canEditCell(cell)` 为允许编辑的单元格显示点击入口，`getCell(cell)` 让活动格继续显示控件和校验错误。编辑中若 `editable` 变为假，或 `readonly / disabled` 变为真，控件停止接受输入，并出现“取消编辑”按钮。条件恢复后可继续修正当前草稿。如果清空字段本身触发了限制，可以取消本次编辑，恢复原值后重新输入。
 
 ## 转换、联动与校验
 
-`convertValue(value, context)` 在开始编辑时把源值转为控件值。每次执行 `validateAll()` 时，有草稿的行直接使用当前草稿，其余源行会调用 `convertValue` 生成用于校验的临时草稿。`transform(value, context)` 从草稿快照生成提交值，不改写用户正在输入的值。
+`convertValue(value, context)` 在开始编辑时把源值转为控件值。点击编辑使用函数形式的 `editable`、`readonly` 或 `disabled` 时，入口判断也会读取转换后的字段和整行草稿。已有草稿会直接复用。每次执行 `validateAll()` 时，其余源行会调用 `convertValue` 生成用于校验的临时草稿。`transform(value, context)` 从草稿快照生成提交值，不改写用户正在输入的值。
 
-`dataIndex: ['profile', 'name']` 支持嵌套字段；字符串 `dataIndex` 按完整字段名读取，与只读表格一致。更新在隔离草稿上执行，禁止修改行键。包含可变类实例时，使用 `clone(record)` 定义快照行为。
+`dataIndex: ['profile', 'name']` 支持嵌套字段。字符串 `dataIndex` 按完整字段名读取，与只读表格一致。更新在隔离草稿上执行，禁止修改行键。包含可变类实例时，使用 `clone(record)` 定义快照行为。如果类用私有字段保存业务值，可以配置 `isDraftEqual(draft, baseline)`，比较包括联动字段在内的整行数据。返回 `true` 表示已经改回打开时的状态，可以跳过保存。
 
 `onValueChange(value, context)` 可以返回 `Partial<Row>` 联动其他字段，一次输入只更新一次草稿。上下文含 `key / column / name / value / draft / original / isNew`，其中 draft 和 original 是隔离副本。
 
 保存先执行列 `validate`，字段规则通过后执行传入的行级 `validate` 一次，再进行提交转换与 `onSave`。字段校验返回字符串显示在控件下方；行级校验可返回 `{ message, fields }`，fields 使用点分字段路径。接宿主表单时，将表单 validate 放在行级 validate，避免在 onSave 再校验一次。失败保留草稿，`savingKeys / cancellingKeys` 禁用当前行的控件。
+
+点击编辑时，`commitCell(key)` 校验当前列，`save(key)` 校验整行。如果失焦提交仍在校验，同行的 `save(key)` 会补验其余列，通过后才调用 `onSave`。如果单元格的 `onSave` 已经发出，组件会接收业务确认的记录和正式主键。补验失败时，行级调用返回 `undefined`，错误可从 `errors` 读取。
 
 `getCell(context)` 返回完整控件上下文，支持自定义控件和插槽。注册业务类型只需返回 VNode：
 
@@ -181,7 +211,7 @@ const extendedControls: TableControls = {
 
 ### useTableEditable 返回值
 
-返回值包含 [useTableEdit 的全部状态和方法](/guide/editing#api)，例如 `isEditing(key)`、`start(record)`、`save(key)`、`getValues()` 和 `validateAll()`，并增加以下两个方法。
+返回值包含 [useTableEdit 的全部状态和方法](/guide/editing#api)，例如 `isEditing(key)`、`start(record)`、`save(key)`、`getValues()` 和 `validateAll()`，以及以下单元格编辑 API。
 
 <!-- @api: reference editable-return -->
 
@@ -193,7 +223,7 @@ const extendedControls: TableControls = {
 
 ### VTableEditCell Props
 
-模板中传入 `bodyCell` 的完整上下文；用 `v-if="edit.getCell(cell)"` 决定是否显示编辑器，保留其余单元格的正常展示。
+模板中传入 `bodyCell` 的完整上下文。行编辑模式使用 `v-if="edit.getCell(cell)"`。点击模式使用 `v-if="edit.getCell(cell) || edit.canEditCell(cell)"` 同时挂载编辑器和点击入口。
 
 <!-- @api: reference edit-cell-props -->
 

@@ -17,6 +17,7 @@ export const controlsContract: TableControls = {
 }
 export const editableOptionsContract: UseTableEditableOptions<Row> = {
   rowKey: 'id',
+  trigger: 'click',
   controls: controlsContract,
   columns: [{ dataIndex: ['profile', 'name'], editor: editorContract }],
   createRecord: () => ({ id: -1, profile: { name: '' }, amount: 1 }),
@@ -25,11 +26,21 @@ export function editableContract() {
   const edit = useTableEditable(editableOptionsContract)
   const _original: Row | undefined = edit.getOriginal(1)
   const _validation = edit.validateAll()
+  const _canEdit: boolean = edit.canEditCell({
+    record: { id: 1, profile: { name: 'A' }, amount: 1 },
+    column: { dataIndex: 'amount', editor: {} },
+  })
+  const _startCell: Promise<boolean> = edit.startCell(
+    { id: 1, profile: { name: 'A' }, amount: 1 },
+    { dataIndex: 'amount', editor: {} },
+  )
+  const _commitCell: Promise<boolean> = edit.commitCell(1)
+  const _cancelCell: Promise<boolean> = edit.cancelCell(1)
   const _field = edit.getCell({
     record: { id: 1, profile: { name: 'A' }, amount: 1 },
     column: { dataIndex: 'amount', editor: {} },
   })
-  void [_original, _validation, _field]
+  void [_original, _validation, _canEdit, _startCell, _commitCell, _cancelCell, _field]
   const _invalid: UseTableEditableOptions<Row> = {
     // @ts-expect-error Row keys must belong to the business record.
     rowKey: 'missing',

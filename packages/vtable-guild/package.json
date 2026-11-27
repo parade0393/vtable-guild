@@ -85,6 +85,7 @@
     "vue": "^3.5.0"
   },
   "dependencies": {
+    "fast-equals": "^6.4.1",
     "tailwind-variants": "^3.2.2"
   },
   "devDependencies": {

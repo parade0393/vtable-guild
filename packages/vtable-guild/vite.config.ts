@@ -57,8 +57,7 @@ export default defineConfig(({ mode }) => ({
       formats: ['es'],
     },
     rollupOptions: {
-      // tailwind-variants 是真实 npm 依赖（声明在 dependencies），无需内联
-      external: ['vue', 'tailwind-variants'],
+      external: ['vue', 'tailwind-variants', 'fast-equals'],
       output: {
         preserveModules: true,
         // 源码模块横跨 packages/*/src，以 packages/ 为根保留结构：

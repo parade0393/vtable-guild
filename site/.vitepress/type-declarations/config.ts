@@ -142,6 +142,9 @@ export type TableSlots =
   | 'editCell'
   | 'editControl'
   | 'editError'
+  | 'editTrigger'
+  | 'editTriggerValue'
+  | 'editTriggerIcon'
   | 'cellProgress'
   | 'cellProgressTrack'
   | 'cellProgressBar'
@@ -387,7 +390,14 @@ export interface VTableGuildTableSelectionLocale {
 // #region VTableGuildTableLocale
 export interface VTableGuildTableLocale {
   tree?: { expand: string; collapse: string; retry: string }
-  cell?: { copy: string; copied: string; copyFailed: string }
+  cell?: {
+    copy: string
+    copied: string
+    copyFailed: string
+    edit?: string
+    clickToEdit?: string
+    cancelEdit?: string
+  }
   header: VTableGuildTableHeaderLocale
   filterDropdown: VTableGuildTableFilterDropdownLocale
   empty: VTableGuildTableEmptyLocale

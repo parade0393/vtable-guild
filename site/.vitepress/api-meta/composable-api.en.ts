@@ -55,6 +55,37 @@ export const composableApiTablesEn = {
   'editable-return': {
     headers: ['Method', 'Type', 'Description'],
     rows: [
+      ['`trigger`', "`'manual' \\| 'click'`", 'Active editing trigger mode.'],
+      [
+        '`activeCells`',
+        '`ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>`',
+        'Active cell sessions per row in click-to-edit mode.',
+      ],
+      [
+        '`canEditCell`',
+        "`(context: Pick<CustomRenderContext<TRecord>, 'record' \\| 'column'>) => boolean`",
+        'Whether a cell can enter click-to-edit mode (evaluates editor, editable, readonly and disabled).',
+      ],
+      [
+        '`startCell`',
+        '`(record: TRecord, column: ColumnType<TRecord>) => Promise<boolean>`',
+        'Activate editing for a specific cell after committing any competing active cell.',
+      ],
+      [
+        '`commitCell`',
+        '`(key: Key, column?: ColumnType<TRecord>) => Promise<boolean>`',
+        'Commit an active cell; unchanged row drafts exit cleanly without calling onSave.',
+      ],
+      [
+        '`cancelCell`',
+        '`(key: Key, column?: ColumnType<TRecord>) => Promise<boolean>`',
+        'Cancel an active cell while preserving borrowed drafts or cached additions.',
+      ],
+      [
+        '`ui`',
+        '`Partial<Record<TableEditCellUiSlots, string>> \\| undefined`',
+        'Slot class overrides forwarded to edit cells and triggers.',
+      ],
       [
         '`getCell`',
         "`(context: Pick<CustomRenderContext<TRecord>, 'record' \\| 'column'>) => TableEditableCellContext<TRecord> \\| undefined`",
@@ -62,7 +93,7 @@ export const composableApiTablesEn = {
       ],
       [
         '`renderEditor`',
-        '`(context: CustomRenderContext<TRecord>) => VNodeChild`',
+        '`(context: CustomRenderContext<TRecord>, ui?: Partial<Record<TableEditCellUiSlots, string>>) => VNodeChild`',
         'Render the registered host editor. In a TSX `bodyCell` slot, pass `{ ...cell, value: cell.text, renderIndex: cell.index }`. Returns `undefined` without an editor context so the table can render the read-only cell.',
       ],
     ],
@@ -110,7 +141,11 @@ export const composableApiTablesEn = {
         'Shared control protocol field; editing contexts returned by getCell use false, while readonly fields retain display rendering.',
       ],
       ['`loading`', '`boolean`', 'Dictionary loading state; false without a dictionary.'],
-      ['`error`', '`string \\| undefined`', 'Validation error for the current field.'],
+      [
+        '`error`',
+        '`string \\| undefined`',
+        'Validation error for the current field, or row-level fallback error in cell-trigger mode.',
+      ],
       [
         '`id`',
         '`string \\| undefined`',
@@ -131,6 +166,21 @@ export const composableApiTablesEn = {
         '`{ grouped: boolean; getPopupContainer: () => HTMLElement } \\| undefined`',
         'Shared filter popup context; current column editor wiring does not populate it.',
       ],
+      [
+        '`cellEdit`',
+        '`TableControlCellEditBridge \\| undefined`',
+        'Commit, cancel and popup-state bridge injected in click-to-edit mode.',
+      ],
+      [
+        '`autoFocusToken`',
+        '`number \\| undefined`',
+        'Single-shot focus token for freshly activated cells so remounts never steal focus.',
+      ],
+      [
+        '`consumeAutoFocus`',
+        '`((token: number) => boolean) \\| undefined`',
+        'Consumes the single-shot focus token, returning true only once.',
+      ],
     ],
   },
   'edit-cell-props': {
@@ -138,7 +188,7 @@ export const composableApiTablesEn = {
     rows: [
       [
         '`edit`',
-        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'>`",
+        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> & Partial<Pick<UseTableEditableReturn<TRecord>, 'trigger' \\| 'getCell' \\| 'canEditCell' \\| 'startCell' \\| 'ui'>>`",
         'Required',
         'The useTableEditable return value, or an object implementing the same renderEditor protocol.',
       ],
@@ -147,6 +197,19 @@ export const composableApiTablesEn = {
         '`TableBodyCellSlotProps<TRecord>`',
         'Required',
         'The complete VTable bodyCell slot context. The bridge maps text/index to the editor renderer value/renderIndex.',
+      ],
+      [
+        '`emptyText`',
+        '`string`',
+        '-',
+        'Fallback text for empty cells in click-to-edit trigger display.',
+      ],
+      ['`editIcon`', '`boolean`', '`true`', 'Whether to display the edit icon on hover or focus.'],
+      [
+        '`ui`',
+        '`Partial<Record<TableEditCellUiSlots, string>>`',
+        '-',
+        'Overrides the edit cell or trigger slot classes for this cell.',
       ],
     ],
   },

@@ -49,5 +49,8 @@
     "element-plus"
   ],
   "sideEffects": false,
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "fast-equals": "^6.4.1"
+  }
 }

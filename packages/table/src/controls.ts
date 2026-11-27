@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import type { ColumnValue } from './types/presentation'
 import type {
   TableBuiltinControlValueType,
+  TableControlCellCommitMode,
   TableControlComponents,
   TableControlContext,
   TableControlRenderer,
@@ -13,6 +14,19 @@ import { TABLE_QUERY_FORM_ADAPTER } from './types/controls'
 
 function optionKey(value: ColumnValue) {
   return `${typeof value}:${String(value)}`
+}
+
+function chainHandler(
+  first: unknown,
+  second: (...args: unknown[]) => void,
+): (...args: unknown[]) => void {
+  const handlers = Array.isArray(first) ? first : typeof first === 'function' ? [first] : []
+  return (...args: unknown[]) => {
+    for (const handler of handlers) {
+      if (typeof handler === 'function') handler(...args)
+    }
+    second(...args)
+  }
 }
 
 function createControls(host: TableControlComponents, element: boolean): TableControls {
@@ -27,15 +41,71 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
 
   function popupDefaults(context: TableControlContext) {
     const light = context.lightFilter
-    if (!light) return {}
-    return element ? { automaticDropdown: !light.grouped } : { defaultOpen: !light.grouped }
+    if (!light && !context.cellEdit?.autoOpen) return {}
+    const open = !light?.grouped
+    return element ? { automaticDropdown: open } : { defaultOpen: open }
   }
 
   function popupControl(
     renderer: TableControlRenderer,
-    closeOnChange: NonNullable<TableControlRenderer['lightFilter']>['closeOnChange'] = true,
+    commitOn:
+      | TableControlCellCommitMode
+      | ((context: TableControlContext) => TableControlCellCommitMode),
+    lightFilter?: TableControlRenderer['lightFilter'],
+    visibilityEvent = element ? 'onVisibleChange' : 'onOpenChange',
   ): TableControlRenderer {
-    return Object.assign(renderer, { lightFilter: { submitOnChange: true, closeOnChange } })
+    const render: TableControlRenderer = (context) => {
+      const bridge = context.cellEdit
+      if (!bridge) return renderer(context)
+      const mode = typeof commitOn === 'function' ? commitOn(context) : commitOn
+      const fieldProps = context.fieldProps
+      return renderer({
+        ...context,
+        fieldProps: {
+          ...fieldProps,
+          ...(mode === 'change'
+            ? { onChange: chainHandler(fieldProps.onChange, () => bridge.commit('change')) }
+            : {}),
+          [visibilityEvent]: chainHandler(fieldProps[visibilityEvent], (open) => {
+            if (typeof open !== 'boolean') return
+            bridge.setPopupOpen(open)
+            if (!open && mode === 'popup-close') bridge.commit('popup-close')
+          }),
+        },
+      })
+    }
+    return Object.assign(render, { lightFilter, cellEdit: { commitOn, autoOpen: true } })
+  }
+
+  function inlineCommitProps(context: TableControlContext) {
+    const cellEdit = context.cellEdit
+    if (!cellEdit) return {}
+    const userProps = context.fieldProps
+    const handleKeydown = (event: unknown) => {
+      if (!(event instanceof KeyboardEvent)) return
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        event.preventDefault()
+        cellEdit.cancel()
+        return
+      }
+      if (element && event.key === 'Enter' && !event.isComposing && !event.defaultPrevented) {
+        event.preventDefault()
+        cellEdit.commit('explicit')
+      }
+    }
+    if (element) {
+      return {
+        onKeydown: chainHandler(userProps.onKeydown, handleKeydown),
+      }
+    }
+    return {
+      onPressEnter: chainHandler(userProps.onPressEnter, (event: unknown) => {
+        if (event instanceof KeyboardEvent && event.isComposing) return
+        cellEdit.commit('explicit')
+      }),
+      onKeydown: chainHandler(userProps.onKeydown, handleKeydown),
+    }
   }
 
   function control(
@@ -44,6 +114,7 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
     defaults = {},
     range = false,
     popup = false,
+    inlineCommit = false,
   ) {
     const update = element ? 'onUpdate:modelValue' : 'onUpdate:value'
     const model = element ? 'modelValue' : 'value'
@@ -51,12 +122,13 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
       ...defaults,
       ...(popup ? popupDefaults(context) : {}),
       ...context.fieldProps,
+      ...(inlineCommit ? inlineCommitProps(context) : {}),
       ...(popup ? popupProps(context) : {}),
       [model]: context.value,
       [update]: context.onChange,
       id: element && range && context.id ? [context.id, `${context.id}-end`] : context.id,
       name: element && range && context.name ? [context.name, `${context.name}-end`] : context.name,
-      'aria-label': context.name,
+      'aria-label': context.fieldProps['aria-label'] ?? context.name,
       disabled: context.disabled || context.readonly,
       'aria-invalid': context.error ? true : undefined,
       ...(element
@@ -64,6 +136,14 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
         : { status: context.error ? 'error' : undefined }),
     })
   }
+
+  function inlineControl(renderer: TableControlRenderer): TableControlRenderer {
+    return Object.assign(renderer, { cellEdit: { commitOn: 'blur' as const } })
+  }
+
+  const isSingleSelect = ({ fieldProps }: TableControlContext) =>
+    element ? !fieldProps.multiple : fieldProps.mode !== 'multiple' && fieldProps.mode !== 'tags'
+
   const select = popupControl(
     (context) => {
       const choices = new Map(context.options.map((option) => [optionKey(option.value), option]))
@@ -99,7 +179,7 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
             'onUpdate:modelValue': mapped.onChange,
             id: context.id,
             disabled: context.disabled || context.readonly,
-            'aria-label': context.name,
+            'aria-label': context.fieldProps['aria-label'] ?? context.name,
             loading: context.loading,
             'aria-invalid': context.error ? true : undefined,
             ...(context.onSearch
@@ -130,8 +210,9 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
         true,
       )
     },
-    ({ fieldProps }) =>
-      element ? !fieldProps.multiple : fieldProps.mode !== 'multiple' && fieldProps.mode !== 'tags',
+    (context) => (isSingleSelect(context) ? 'change' : 'popup-close'),
+    { submitOnChange: true, closeOnChange: isSingleSelect },
+    element ? 'onVisibleChange' : 'onDropdownVisibleChange',
   )
   const date = (type: string, format: string, range = false) => {
     const renderer: TableControlRenderer = (context) => {
@@ -148,8 +229,17 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
       )
     }
     // Time-bearing pickers emit intermediate values while their native panel stays open.
-    return type.includes('time') ? renderer : popupControl(renderer)
+    const hasTime = type.includes('time')
+    return popupControl(
+      renderer,
+      hasTime || range ? 'popup-close' : 'change',
+      hasTime ? undefined : { submitOnChange: true, closeOnChange: true },
+    )
   }
+  const time = popupControl((context) => {
+    if (!host.TimePicker) throw new Error('Time fields require TimePicker')
+    return control(host.TimePicker, context, { valueFormat: 'HH:mm:ss' }, false, true)
+  }, 'popup-close')
   const formAdapter =
     host.Form && host.FormItem
       ? Object.freeze({
@@ -160,21 +250,25 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
         } satisfies TableQueryFormAdapter)
       : undefined
 
+  const text = inlineControl((context) =>
+    control(host.Input, context, { autocomplete: 'off' }, false, false, true),
+  )
+  const digit = inlineControl((context) =>
+    control(host.InputNumber, context, { autocomplete: 'off' }, false, false, true),
+  )
+
   return Object.freeze({
     ...(formAdapter ? { [TABLE_QUERY_FORM_ADAPTER]: formAdapter } : {}),
-    text: (context) => control(host.Input, context),
+    text,
     select,
     enum: select,
-    digit: (context) => control(host.InputNumber, context),
-    money: (context) => control(host.InputNumber, context),
+    digit,
+    money: digit,
     date: date('date', 'YYYY-MM-DD'),
     dateRange: date('daterange', 'YYYY-MM-DD', true),
     dateTime: date('datetime', 'YYYY-MM-DD HH:mm:ss'),
     dateTimeRange: date('datetimerange', 'YYYY-MM-DD HH:mm:ss', true),
-    time: (context) => {
-      if (!host.TimePicker) throw new Error('Time fields require TimePicker')
-      return control(host.TimePicker, context, { valueFormat: 'HH:mm:ss' }, false, true)
-    },
+    time,
   } satisfies Record<TableBuiltinControlValueType, TableControlRenderer> & TableControls)
 }
 

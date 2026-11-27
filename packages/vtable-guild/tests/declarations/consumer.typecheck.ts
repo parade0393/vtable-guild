@@ -37,6 +37,7 @@ import {
   FullscreenExitOutlinedIcon,
   CheckCircleFilledIcon,
   CloseCircleFilledIcon,
+  EditOutlinedIcon,
 } from '@vtable-guild/vtable-guild'
 import { h, type Component, type SVGAttributes } from 'vue'
 
@@ -49,6 +50,7 @@ const _publicIcons: Component[] = [
   FullscreenExitOutlinedIcon,
   CheckCircleFilledIcon,
   CloseCircleFilledIcon,
+  EditOutlinedIcon,
 ]
 const _iconAttrs: SVGAttributes = {
   class: 'business-icon',
@@ -128,6 +130,7 @@ const _schemaProps: QueryProps = {
 const _invalidQueryField: TableQueryField<{ name: string }> = { name: 'missing' }
 const _editable = useTableEditable<Member>({
   rowKey: 'id',
+  trigger: 'click',
   columns: [{ dataIndex: 'name', editor: {} }],
   controls: { text: () => null },
 })
@@ -135,7 +138,13 @@ type EditCellProps = Parameters<typeof VTableEditCell<Member>>[0]
 const _editorCell: EditCellProps = {
   edit: _editable,
   cell: { record: { id: 1, name: 'A' }, column: { dataIndex: 'name' }, text: 'A', index: 0 },
+  emptyText: '—',
 }
+const _legacyEditorCell: EditCellProps = {
+  edit: { renderEditor: _editable.renderEditor },
+  cell: { record: { id: 1, name: 'A' }, column: { dataIndex: 'name' }, text: 'A', index: 0 },
+}
+void _legacyEditorCell
 const _allDrafts: ReadonlyMap<string | number, Member> = _editable.getDrafts()
 const _derivedFields: TableQueryField<{ name: string }>[] = deriveTableQueryFields([
   { dataIndex: 'name', search: { valueType: 'text' } },

@@ -2,7 +2,14 @@ import type { VTableGuildTableLocale } from '@vtable-guild/core'
 
 export const elementPlusTableLocale = {
   tree: { expand: '展开行', collapse: '收起行', retry: '加载失败，点击重试' },
-  cell: { copy: '复制', copied: '已复制', copyFailed: '复制失败' },
+  cell: {
+    copy: '复制',
+    copied: '已复制',
+    copyFailed: '复制失败',
+    edit: '编辑',
+    clickToEdit: '点击编辑',
+    cancelEdit: '取消编辑',
+  },
   header: {
     sortTriggerAsc: '点击升序',
     sortTriggerDesc: '点击降序',
@@ -33,7 +40,14 @@ export const elementPlusTableLocale = {
 
 export const elementPlusTableEnUSLocale = {
   tree: { expand: 'Expand row', collapse: 'Collapse row', retry: 'Loading failed, retry' },
-  cell: { copy: 'Copy', copied: 'Copied', copyFailed: 'Copy failed' },
+  cell: {
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Copy failed',
+    edit: 'Edit',
+    clickToEdit: 'Click to edit',
+    cancelEdit: 'Cancel editing',
+  },
   header: {
     sortTriggerAsc: 'Sort ascending',
     sortTriggerDesc: 'Sort descending',

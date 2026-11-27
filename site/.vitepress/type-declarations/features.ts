@@ -464,6 +464,30 @@ export interface TableControlContext {
     grouped: boolean
     getPopupContainer: () => HTMLElement
   }
+  /** Present when the renderer is mounted for click-triggered cell editing. */
+  cellEdit?: TableControlCellEditBridge
+}
+
+export type TableControlCellCommitMode = 'blur' | 'change' | 'popup-close'
+
+export type TableControlCellCommitReason = TableControlCellCommitMode | 'explicit'
+
+export interface TableControlCellEditOptions {
+  /** Select how cell editing commits for this control; may depend on fieldProps (e.g. single vs multiple Select). */
+  commitOn?:
+    | TableControlCellCommitMode
+    | ((context: TableControlContext) => TableControlCellCommitMode)
+  /** Open the host popup automatically when entering cell edit mode. */
+  autoOpen?: boolean | ((context: TableControlContext) => boolean)
+}
+
+export interface TableControlCellEditBridge {
+  /** True for the initial focus of an editor whose control requests an open popup. */
+  autoOpen?: boolean
+  commit: (reason?: TableControlCellCommitReason) => void
+  cancel: () => void
+  /** Track host popup open state so popup Esc / internal focus transfers do not prematurely commit or cancel. */
+  setPopupOpen: (open: boolean) => void
 }
 
 export interface TableControlLightFilterOptions {
@@ -477,6 +501,7 @@ export interface TableControlLightFilterOptions {
 
 export type TableControlRenderer = ((context: TableControlContext) => VNodeChild) & {
   lightFilter?: TableControlLightFilterOptions
+  cellEdit?: TableControlCellEditOptions
 }
 
 /** Optional form renderer metadata on a controls registry. */
@@ -661,7 +686,7 @@ export interface TableColumnEditor<TRecord extends object> {
     | ((context: TableEditableFieldContext<TRecord>) => Record<string, unknown>)
   options?: MaybeRefOrGetter<readonly TableDictionaryOption[]>
   dictionary?: TableDictionaryBinding
-  /** Convert the field when editing starts and when validateAll() validates a row without a draft. */
+  /** Convert source values for editing, dynamic entry conditions, and validation of undrafted rows. */
   convertValue?: (value: unknown, context: TableEditableFieldContext<TRecord>) => unknown
   /** Applied to a draft snapshot for saving/getValues, without rewriting the editor value. */
   transform?: (value: unknown, context: TableEditableFieldContext<TRecord>) => unknown
@@ -675,11 +700,32 @@ export interface TableColumnEditor<TRecord extends object> {
     context: TableEditableFieldContext<TRecord>,
   ) => Partial<TRecord> | void
 }
+export type TableEditTrigger = 'manual' | 'click'
+
+export interface TableEditableActiveCell {
+  key: Key
+  /** Stable column key (explicit column.key or normalized dataIndex key). */
+  columnKey: Key
+  /** Normalized field name matching TableEditableFieldContext.name and errors.fields keys. */
+  name: string
+}
+
+export type TableEditCellUiSlots =
+  | 'editCell'
+  | 'editControl'
+  | 'editError'
+  | 'editTrigger'
+  | 'editTriggerValue'
+  | 'editTriggerIcon'
+
 export interface TableEditableCellContext<TRecord extends object> extends TableControlContext {
   key: Key
   column: ColumnType<TRecord>
   draft: TRecord
   valueType: TableControlValueType
+  /** Present for freshly activated cells so the editor focuses once without stealing focus on remounts. */
+  autoFocusToken?: number
+  consumeAutoFocus?: (token: number) => boolean
 }
 export interface UseTableEditableOptions<TRecord extends object> extends Omit<
   UseTableEditOptions<TRecord>,
@@ -687,22 +733,57 @@ export interface UseTableEditableOptions<TRecord extends object> extends Omit<
 > {
   columns: MaybeRefOrGetter<ColumnsType<TRecord>>
   controls: MaybeRefOrGetter<TableControls>
-  ui?: Partial<Record<'editCell' | 'editControl' | 'editError', string>>
+  /**
+   * Editing trigger mode:
+   * - 'manual' (default): row-level editing via start() / save() / cancel().
+   * - 'click': cell-level hover hint and click-to-edit managed through VTableEditCell.
+   */
+  trigger?: TableEditTrigger
+  /** Show row-level save/cancel/validation message inside the active cell in cell-trigger mode. Defaults to true. */
+  showRowError?: boolean
+  /** Compare the full edited row with its baseline, including domain-specific private state. */
+  isDraftEqual?: (draft: TRecord, baseline: TRecord) => boolean
+  ui?: Partial<Record<TableEditCellUiSlots, string>>
 }
 export interface UseTableEditableReturn<
   TRecord extends object,
 > extends UseTableEditReturn<TRecord> {
+  trigger: TableEditTrigger
+  /** Active cell sessions keyed by row key (empty in 'manual' mode). */
+  activeCells: ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>
+  /** Whether a cell can enter click-to-edit mode (checks editor, editable, readonly and disabled). */
+  canEditCell: (context: Pick<CustomRenderContext<TRecord>, 'record' | 'column'>) => boolean
+  /** Activate a specific cell for editing, committing any competing active cell first. */
+  startCell: (record: TRecord, column: ColumnType<TRecord>) => Promise<boolean>
+  /** Commit an active cell; unchanged drafts exit cleanly without calling onSave. */
+  commitCell: (key: Key, column?: ColumnType<TRecord>) => Promise<boolean>
+  /** Cancel an active cell, preserving borrowed drafts or cached additions. */
+  cancelCell: (key: Key, column?: ColumnType<TRecord>) => Promise<boolean>
+  /** Optional ui overrides configured on useTableEditable. */
+  ui?: Partial<Record<TableEditCellUiSlots, string>>
   getCell: (
     context: Pick<CustomRenderContext<TRecord>, 'record' | 'column'>,
   ) => TableEditableCellContext<TRecord> | undefined
   /** Return from bodyCell; undefined retains VTable's normal readonly rendering. */
-  renderEditor: (context: CustomRenderContext<TRecord>) => VNodeChild
+  renderEditor: (
+    context: CustomRenderContext<TRecord>,
+    ui?: Partial<Record<TableEditCellUiSlots, string>>,
+  ) => VNodeChild
 }
 
 /** Documentation helper for VTableEditCell props; this interface is not a package export. */
 export interface VTableEditCellProps<TRecord extends object = Record<string, unknown>> {
-  edit: Pick<UseTableEditableReturn<TRecord>, 'renderEditor'>
+  edit: Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> &
+    Partial<
+      Pick<
+        UseTableEditableReturn<TRecord>,
+        'trigger' | 'getCell' | 'canEditCell' | 'startCell' | 'ui'
+      >
+    >
   cell: TableBodyCellSlotProps<TRecord>
+  emptyText?: string
+  editIcon?: boolean
+  ui?: Partial<Record<TableEditCellUiSlots, string>>
 }
 // #endregion ColumnEditableProtocol
 // #endregion EditingProtocol

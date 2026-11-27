@@ -22,6 +22,7 @@ export default defineConfig({
     rollupOptions: {
       external: [
         'vue',
+        'fast-equals',
         '@vtable-guild/core',
         '@vtable-guild/icons',
         '@vtable-guild/theme',
