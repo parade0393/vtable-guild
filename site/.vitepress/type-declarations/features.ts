@@ -253,6 +253,7 @@ export interface UseTableQueryReturn<TValues extends object, TParams extends obj
 // #region TableBuiltinControlValueType
 export type TableBuiltinControlValueType =
   | 'text'
+  | 'textarea'
   | 'select'
   | 'enum'
   | 'digit'
@@ -502,6 +503,11 @@ export interface TableControlLightFilterOptions {
 export type TableControlRenderer = ((context: TableControlContext) => VNodeChild) & {
   lightFilter?: TableControlLightFilterOptions
   cellEdit?: TableControlCellEditOptions
+  /**
+   * Stretch the control over the full height of its cell in the 'stable' edit layout.
+   * For multi-line controls: a cell whose text wraps is then edited in a box of the same size.
+   */
+  fill?: boolean
 }
 
 /** Optional form renderer metadata on a controls registry. */
@@ -521,6 +527,8 @@ export type TableControls = Readonly<
 /** Pass components already installed by the host application. No UI library is imported here. */
 export interface TableControlComponents {
   Input: Component
+  /** Multi-line input. Ant Design Vue defaults to Input.TextArea; Element Plus uses Input with type="textarea". */
+  TextArea?: Component
   Select: Component
   InputNumber: Component
   DatePicker: Component
@@ -702,6 +710,31 @@ export interface TableColumnEditor<TRecord extends object> {
 }
 export type TableEditTrigger = 'manual' | 'click'
 
+/**
+ * - 'stable': the control is stacked over the display content, so entering edit mode
+ *   changes neither the column width nor the row height.
+ * - 'flow': the control takes part in layout with its own size.
+ */
+export type TableEditLayout = 'stable' | 'flow'
+
+/**
+ * - 'inline': the error takes a line below the control and makes the row taller.
+ * - 'tooltip': the error is shown in a tooltip while the cell is hovered or focused.
+ */
+export type TableEditErrorPlacement = 'inline' | 'tooltip'
+
+export interface TableEditRenderOptions<TRecord extends object> {
+  /** Overrides the layout configured on useTableEditable for this cell. */
+  layout?: TableEditLayout
+  /** Overrides the error placement configured on useTableEditable for this cell. */
+  errorPlacement?: TableEditErrorPlacement
+  /**
+   * Content of the hidden layer that keeps the cell at its display size in 'stable' layout.
+   * Receives the cell as it was displayed before editing; defaults to the column's display rendering.
+   */
+  sizer?: (cell: TableBodyCellSlotProps<TRecord>) => VNodeChild
+}
+
 export interface TableEditableActiveCell {
   key: Key
   /** Stable column key (explicit column.key or normalized dataIndex key). */
@@ -712,6 +745,7 @@ export interface TableEditableActiveCell {
 
 export type TableEditCellUiSlots =
   | 'editCell'
+  | 'editSizer'
   | 'editControl'
   | 'editError'
   | 'editTrigger'
@@ -741,6 +775,18 @@ export interface UseTableEditableOptions<TRecord extends object> extends Omit<
   trigger?: TableEditTrigger
   /** Show row-level save/cancel/validation message inside the active cell in cell-trigger mode. Defaults to true. */
   showRowError?: boolean
+  /**
+   * How an editing cell takes part in table layout:
+   * - 'stable' (default): keeps the display size of the cell while editing.
+   * - 'flow': sizes the cell by its control.
+   */
+  layout?: TableEditLayout
+  /**
+   * Where a field error is shown:
+   * - 'inline' (default): below the control, which makes the row taller.
+   * - 'tooltip': in a tooltip, leaving the row height unchanged.
+   */
+  errorPlacement?: TableEditErrorPlacement
   /** Compare the full edited row with its baseline, including domain-specific private state. */
   isDraftEqual?: (draft: TRecord, baseline: TRecord) => boolean
   ui?: Partial<Record<TableEditCellUiSlots, string>>
@@ -749,6 +795,10 @@ export interface UseTableEditableReturn<
   TRecord extends object,
 > extends UseTableEditReturn<TRecord> {
   trigger: TableEditTrigger
+  /** Resolved edit layout. */
+  layout: TableEditLayout
+  /** Resolved error placement. */
+  errorPlacement: TableEditErrorPlacement
   /** Active cell sessions keyed by row key (empty in 'manual' mode). */
   activeCells: ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>
   /** Whether a cell can enter click-to-edit mode (checks editor, editable, readonly and disabled). */
@@ -768,6 +818,7 @@ export interface UseTableEditableReturn<
   renderEditor: (
     context: CustomRenderContext<TRecord>,
     ui?: Partial<Record<TableEditCellUiSlots, string>>,
+    options?: TableEditRenderOptions<TRecord>,
   ) => VNodeChild
 }
 
@@ -777,12 +828,30 @@ export interface VTableEditCellProps<TRecord extends object = Record<string, unk
     Partial<
       Pick<
         UseTableEditableReturn<TRecord>,
-        'trigger' | 'getCell' | 'canEditCell' | 'startCell' | 'ui'
+        'trigger' | 'layout' | 'errorPlacement' | 'getCell' | 'canEditCell' | 'startCell' | 'ui'
       >
     >
   cell: TableBodyCellSlotProps<TRecord>
   emptyText?: string
   editIcon?: boolean
+  /** Overrides the layout configured on useTableEditable for this cell. */
+  layout?: TableEditLayout
+  /** Overrides the error placement configured on useTableEditable for this cell. */
+  errorPlacement?: TableEditErrorPlacement
+  ui?: Partial<Record<TableEditCellUiSlots, string>>
+}
+
+/** Documentation helper for VTableEditShell props; this interface is not a package export. */
+export interface VTableEditShellProps<TRecord extends object = Record<string, unknown>> {
+  /** The bodyCell slot context of the cell being edited. */
+  cell: TableBodyCellSlotProps<TRecord>
+  /** The record as it was before editing, e.g. edit.getOriginal(key). Defaults to cell.record. */
+  original?: TRecord
+  layout?: TableEditLayout
+  /** Stretch the control to the height of the cell; for a multi-line control such as a textarea. */
+  fill?: boolean
+  error?: string
+  errorPlacement?: TableEditErrorPlacement
   ui?: Partial<Record<TableEditCellUiSlots, string>>
 }
 // #endregion ColumnEditableProtocol

@@ -3,8 +3,34 @@ import type { ColumnType, ColumnsType, CustomRenderContext, Key } from './column
 import type { TableControls, TableControlContext, TableControlValueType } from './controls'
 import type { TableDictionaryOption, TableDictionaryBinding } from './dictionary'
 import type { UseTableEditOptions, UseTableEditReturn } from './editing'
+import type { TableBodyCellSlotProps } from './table'
 
 export type TableEditTrigger = 'manual' | 'click'
+
+/**
+ * - 'stable': the control is stacked over the display content, so entering edit mode
+ *   changes neither the column width nor the row height.
+ * - 'flow': the control takes part in layout with its own size.
+ */
+export type TableEditLayout = 'stable' | 'flow'
+
+/**
+ * - 'inline': the error takes a line below the control and makes the row taller.
+ * - 'tooltip': the error is shown in a tooltip while the cell is hovered or focused.
+ */
+export type TableEditErrorPlacement = 'inline' | 'tooltip'
+
+export interface TableEditRenderOptions<TRecord extends object> {
+  /** Overrides the layout configured on useTableEditable for this cell. */
+  layout?: TableEditLayout
+  /** Overrides the error placement configured on useTableEditable for this cell. */
+  errorPlacement?: TableEditErrorPlacement
+  /**
+   * Content of the hidden layer that keeps the cell at its display size in 'stable' layout.
+   * Receives the cell as it was displayed before editing; defaults to the column's display rendering.
+   */
+  sizer?: (cell: TableBodyCellSlotProps<TRecord>) => VNodeChild
+}
 
 export interface TableEditableActiveCell {
   key: Key
@@ -60,6 +86,7 @@ export interface TableEditableCellContext<TRecord extends object> extends TableC
 
 export type TableEditCellUiSlots =
   | 'editCell'
+  | 'editSizer'
   | 'editControl'
   | 'editError'
   | 'editTrigger'
@@ -80,6 +107,18 @@ export interface UseTableEditableOptions<TRecord extends object> extends Omit<
   trigger?: TableEditTrigger
   /** Show row-level save/cancel/validation message inside the active cell in cell-trigger mode. Defaults to true. */
   showRowError?: boolean
+  /**
+   * How an editing cell takes part in table layout:
+   * - 'stable' (default): keeps the display size of the cell while editing.
+   * - 'flow': sizes the cell by its control.
+   */
+  layout?: TableEditLayout
+  /**
+   * Where a field error is shown:
+   * - 'inline' (default): below the control, which makes the row taller.
+   * - 'tooltip': in a tooltip, leaving the row height unchanged.
+   */
+  errorPlacement?: TableEditErrorPlacement
   /** Compare the full edited row with its baseline, including domain-specific private state. */
   isDraftEqual?: (draft: TRecord, baseline: TRecord) => boolean
   ui?: Partial<Record<TableEditCellUiSlots, string>>
@@ -88,6 +127,10 @@ export interface UseTableEditableReturn<
   TRecord extends object,
 > extends UseTableEditReturn<TRecord> {
   trigger: TableEditTrigger
+  /** Resolved edit layout. */
+  layout: TableEditLayout
+  /** Resolved error placement. */
+  errorPlacement: TableEditErrorPlacement
   /** Active cell sessions keyed by row key (empty in 'manual' mode). */
   activeCells: ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>
   /** Whether a cell can enter click-to-edit mode (checks editor, editable, readonly and disabled). */
@@ -107,5 +150,6 @@ export interface UseTableEditableReturn<
   renderEditor: (
     context: CustomRenderContext<TRecord>,
     ui?: Partial<Record<TableEditCellUiSlots, string>>,
+    options?: TableEditRenderOptions<TRecord>,
   ) => VNodeChild
 }

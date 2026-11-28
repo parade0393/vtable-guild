@@ -63,7 +63,7 @@ Fields marked `secondary: true` appear under **More filters**. Set `collapse` to
 
 ## Registering controls from your existing UI library
 
-Pass the host components your application has already installed to the adapter factory; the library does not import another UI library. Both factories register all 10 built-in control keys listed below.
+Pass the host components your application has already installed to the adapter factory; the library does not import another UI library. Both factories register all 11 built-in control keys listed below.
 
 ```ts
 import { Button, DatePicker, Form, Input, InputNumber, Select, TimePicker } from 'ant-design-vue'
@@ -82,12 +82,12 @@ const controls: TableControls = createAntdvTableControls({
 })
 ```
 
-With Antdv Next, import `Form`, `FormItem` and `Button` directly from `antdv-next`. For Element Plus, pass `ElForm`, `ElFormItem` and `ElButton` as `Form`, `FormItem` and `Button` to `createElementPlusTableControls`, alongside controls such as `Input: ElInput`, `Select: ElSelect` and `Option: ElOption`.
+With Antdv Next, import `Form`, `FormItem` and `Button` directly from `antdv-next`. For Element Plus, pass `ElForm`, `ElFormItem` and `ElButton` as `Form`, `FormItem` and `Button` to `createElementPlusTableControls`, alongside controls such as `Input: ElInput`, `Select: ElSelect` and `Option: ElOption`. `textarea` uses `Input.TextArea` (Ant Design Vue) or `ElInput` with `type="textarea"` (Element Plus); when the `Input` you pass has no static `TextArea`, pass `TextArea` to the factory as well.
 Dates use strings by default through the host `valueFormat`, which the application can adjust with `fieldProps.valueFormat`. Query and editing can share the same registry, but each has its own field rules and value transforms.
 
 ## Query control valueType {#control-value-types}
 
-`TableQueryField.valueType` selects a control from the `controls` registry and defaults to `text`. Both adapter factories register the 10 built-in keys below. See [`TableControlValueType`](/en/guide/type-reference#tablecontrolvaluetype) for the field type and [`TableBuiltinControlValueType`](/en/guide/type-reference#tablebuiltincontrolvaluetype) for the built-in keys.
+`TableQueryField.valueType` selects a control from the `controls` registry and defaults to `text`. Both adapter factories register the 11 built-in keys below. See [`TableControlValueType`](/en/guide/type-reference#tablecontrolvaluetype) for the field type and [`TableBuiltinControlValueType`](/en/guide/type-reference#tablebuiltincontrolvaluetype) for the built-in keys.
 
 <!-- @api: reference control-value-types -->
 

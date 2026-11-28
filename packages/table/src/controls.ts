@@ -77,7 +77,7 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
     return Object.assign(render, { lightFilter, cellEdit: { commitOn, autoOpen: true } })
   }
 
-  function inlineCommitProps(context: TableControlContext) {
+  function inlineCommitProps(context: TableControlContext, multiline: boolean) {
     const cellEdit = context.cellEdit
     if (!cellEdit) return {}
     const userProps = context.fieldProps
@@ -89,12 +89,14 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
         cellEdit.cancel()
         return
       }
-      if (element && event.key === 'Enter' && !event.isComposing && !event.defaultPrevented) {
+      if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return
+      // A plain Enter breaks the line in a multi-line control; Ctrl/Cmd+Enter commits it.
+      if (multiline ? event.ctrlKey || event.metaKey : element) {
         event.preventDefault()
         cellEdit.commit('explicit')
       }
     }
-    if (element) {
+    if (element || multiline) {
       return {
         onKeydown: chainHandler(userProps.onKeydown, handleKeydown),
       }
@@ -114,7 +116,7 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
     defaults = {},
     range = false,
     popup = false,
-    inlineCommit = false,
+    inlineCommit: boolean | 'multiline' = false,
   ) {
     const update = element ? 'onUpdate:modelValue' : 'onUpdate:value'
     const model = element ? 'modelValue' : 'value'
@@ -122,7 +124,7 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
       ...defaults,
       ...(popup ? popupDefaults(context) : {}),
       ...context.fieldProps,
-      ...(inlineCommit ? inlineCommitProps(context) : {}),
+      ...(inlineCommit ? inlineCommitProps(context, inlineCommit === 'multiline') : {}),
       ...(popup ? popupProps(context) : {}),
       [model]: context.value,
       [update]: context.onChange,
@@ -256,10 +258,34 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
   const digit = inlineControl((context) =>
     control(host.InputNumber, context, { autocomplete: 'off' }, false, false, true),
   )
+  const textarea = Object.assign(
+    inlineControl((context) => {
+      const component = element
+        ? (host.TextArea ?? host.Input)
+        : (host.TextArea ?? (host.Input as { TextArea?: Component }).TextArea)
+      if (!component) throw new Error('Ant Design Vue textarea fields require TextArea')
+      return control(
+        component,
+        context,
+        {
+          autocomplete: 'off',
+          ...(element && !host.TextArea ? { type: 'textarea' } : {}),
+          // One row is as tall as a single-line input, so the control never makes its row
+          // taller on its own; in the stable edit layout it is stretched to the cell instead.
+          ...(context.mode === 'edit' ? { rows: 1 } : {}),
+        },
+        false,
+        false,
+        'multiline',
+      )
+    }),
+    { fill: true },
+  )
 
   return Object.freeze({
     ...(formAdapter ? { [TABLE_QUERY_FORM_ADAPTER]: formAdapter } : {}),
     text,
+    textarea,
     select,
     enum: select,
     digit,

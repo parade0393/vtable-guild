@@ -38,6 +38,36 @@ const edit = useTableEdit<Member>({
 
 编辑状态位于组合式函数中，虚拟行离屏卸载不会丢失草稿。分页、刷新、数据替换也不会自动取消草稿；业务需要在离开页面、切换数据集或删除记录时明确调用 `cancel / cancelAll`。
 
+## 手写控件的布局
+
+直接使用 `useTableEdit` 并在 `bodyCell` 里手写控件时，把控件放进 `VTableEditShell`，进入编辑就不会改变列宽和行高，行为与[列级编辑的布局稳定](/guide/editable-columns#布局稳定)一致。
+
+```vue
+<VTable :columns="columns" :data-source="edit.records.value" row-key="id">
+  <template #bodyCell="cell">
+    <VTableEditShell
+      v-if="edit.isEditing(cell.record.id) && cell.column.dataIndex === 'name'"
+      :cell="cell"
+      :original="edit.getOriginal(cell.record.id)"
+      :error="edit.errors.value.get(cell.record.id)?.fields?.name"
+      error-placement="tooltip"
+    >
+      <Input
+        :value="edit.getDraft(cell.record.id)?.name"
+        @update:value="(name) => edit.setDraft(cell.record.id, { name })"
+      />
+    </VTableEditShell>
+  </template>
+</VTable>
+```
+
+控件是多行文本框时，给 `VTableEditShell` 加上 `fill`，文本框会撑满单元格的高度，适合文本换行显示的列。
+
+- 默认插槽放控件。控件会被拉伸到列宽，不需要自己设置宽度。
+- 占位内容默认按列的展示规则渲染（`valueType`、`valueEnum`、`customRender` 等）。展示态是自定义内容时，通过 `display` 插槽提供同样的内容，插槽参数是编辑前的单元格上下文。
+- 表格的 `dataSource` 是 `edit.records` 这类包含草稿的数据时，传入 `original`，占位内容才不会随输入变化。
+- `error` 由业务传入，`errorPlacement` 的含义与 `useTableEditable` 相同。
+
 ## 能力边界
 
 `useTableEdit` 已提供行级状态、校验和保存协议，以下能力仍由业务组合：
@@ -87,6 +117,10 @@ const edit = useTableEdit<Member>({
 `add(record, config)` 的第二个参数控制新增位置与缓存策略；省略 `record` 时由 `createRecord()` 提供记录。
 
 <!-- @api: reference editing-add-config -->
+
+### VTableEditShell Props
+
+<!-- @api: reference edit-shell-props -->
 
 ### VTable Props
 

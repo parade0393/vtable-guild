@@ -79,7 +79,9 @@ export const elementPlusTableTheme = {
     headerCellInner:
       'flex min-w-0 items-center [&[data-align=center]]:justify-center [&[data-align=right]]:justify-end',
     // Tooltip's block trigger is flex; fill it so the inherited text-align applies.
-    bodyCellEllipsis: 'block flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap',
+    // 编辑壳的控件层会向上下外扩，省略包裹层在编辑态不能裁剪。
+    bodyCellEllipsis:
+      'block flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap has-[[data-vtg-edit-layout=stable]]:overflow-visible',
 
     // ---- 排序相关 ----
     thSortable: 'cursor-pointer select-none',
@@ -93,7 +95,8 @@ export const elementPlusTableTheme = {
     sortAreaTitle: 'min-w-0',
     headerHelp:
       'inline-flex shrink-0 items-center ml-1 text-[color:var(--color-muted)] cursor-help',
-    cellContent: 'inline-flex max-w-full items-center gap-1 [&>div]:min-w-0',
+    cellContent:
+      'inline-flex max-w-full items-center gap-1 align-top [&>div]:min-w-0 has-[[data-vtg-edit-layout=stable]]:flex has-[[data-vtg-edit-layout=stable]]:w-full',
     copyButton:
       'inline-flex shrink-0 items-center justify-center border-0 bg-transparent p-1 text-[color:var(--color-primary)] cursor-pointer disabled:opacity-50',
     cellStatus:
@@ -103,11 +106,21 @@ export const elementPlusTableTheme = {
 
     cellProgress:
       'inline-flex w-full min-w-[var(--vtg-cell-progress-min-width)] max-w-[var(--vtg-cell-progress-max-width)] items-center gap-[var(--vtg-cell-progress-gap)] align-middle',
-    editCell: 'min-w-0',
+    // stable 布局：占位层撑满一行，控件层用 -100% 的行首外边距叠回它上面，
+    // 单元格的固有宽度和行高都只由占位层决定。
+    // 控件层的宽度等于展示内容的宽度；窄列里它不足 --vtg-editor-min-inline-size 时，
+    // 控件（控件层的子元素）向单元格的左右内边距外扩。外扩发生在 contain: inline-size 之内，不影响列宽。
+    // fill 的控件层改为绝对定位，直接铺到单元格上，四边各留出编辑器的间隙。留在流内靠拉伸取得高度时，
+    // flex 会先按内容高度排一遍，多行文本在这一遍里溢出，浏览器就此留下滚动条，文字的折行随之和展示态不同。
+    // 行内错误出现时控件层回到流内（错误文字要排在它下面），此时由子元素外扩。
+    editCell:
+      'min-w-0 data-[vtg-edit-layout=stable]:relative data-[vtg-edit-layout=stable]:flex data-[vtg-edit-layout=stable]:flex-1 data-[vtg-edit-layout=stable]:flex-wrap data-[vtg-edit-layout=stable]:items-center',
+    editSizer:
+      'basis-full shrink-0 min-w-0 invisible pointer-events-none data-[vtg-edit-strut=true]:basis-0',
     editControl:
-      'min-w-0 [&>*]:w-full [&[data-invalid=true]]:outline [&[data-invalid=true]]:outline-1 [&[data-invalid=true]]:outline-[color:var(--vtg-cell-error)] rounded-[var(--vtg-editor-radius)]',
+      'min-w-0 [&>*]:w-full [&[data-vtg-edit-error=tooltip]>span>*]:w-full [&[data-invalid=true]>*]:outline [&[data-invalid=true]>*]:outline-1 [&[data-invalid=true]>*]:outline-[color:var(--vtg-cell-error)] [&[data-invalid=true]>*]:rounded-[var(--vtg-editor-radius)] data-[vtg-edit-layout=stable]:basis-full data-[vtg-edit-layout=stable]:shrink-0 data-[vtg-edit-layout=stable]:[margin-inline-start:-100%] data-[vtg-edit-layout=stable]:[contain:inline-size] [&[data-vtg-edit-layout=stable]:not([data-vtg-edit-fill])]:[--vtg-edit-bleed-inline:clamp(0px,calc((var(--vtg-editor-min-inline-size)_-_100%)_/_2),max(0px,var(--vtg-table-cell-padding-inline)_-_var(--vtg-editor-inset-inline)))] [&[data-vtg-edit-fill=true]:not([data-vtg-edit-bleed])]:[--vtg-edit-bleed-inline:max(0px,var(--vtg-table-cell-padding-inline)_-_var(--vtg-editor-inset-inline))] [&[data-vtg-edit-layout=stable]>*]:mx-[calc(-1_*_var(--vtg-edit-bleed-inline,0px))] [&[data-vtg-edit-layout=stable]>*]:w-[calc(100%_+_2_*_var(--vtg-edit-bleed-inline,0px))] [&[data-vtg-edit-fill=true]:not([data-vtg-edit-bleed])>*]:!mx-[calc(-1_*_var(--vtg-edit-bleed-inline,0px))] [&[data-vtg-edit-fill=true]:not([data-vtg-edit-bleed])>*]:!w-[calc(100%_+_2_*_var(--vtg-edit-bleed-inline,0px))] data-[vtg-edit-bleed=true]:my-[calc(var(--vtg-editor-inset-block)_-_var(--vtg-table-cell-padding-block))] data-[vtg-edit-fill=true]:self-stretch [&[data-vtg-edit-fill=true]_textarea]:!max-w-none [&[data-vtg-edit-fill=true][data-vtg-edit-bleed=true]]:absolute [&[data-vtg-edit-fill=true][data-vtg-edit-bleed=true]]:!m-0 [&[data-vtg-edit-fill=true][data-vtg-edit-bleed=true]]:[inset-inline:calc(-1_*_max(0px,var(--vtg-table-cell-padding-inline)_-_var(--vtg-editor-inset-inline)))] [&[data-vtg-edit-fill=true][data-vtg-edit-bleed=true]]:[inset-block:calc(var(--vtg-editor-inset-block)_-_var(--vtg-table-cell-padding-block))] [&[data-vtg-edit-fill=true]>*]:h-full [&[data-vtg-edit-fill=true][data-vtg-edit-error=tooltip]>span>*]:h-full [&[data-vtg-edit-fill=true]_textarea]:!h-full [&[data-vtg-edit-fill=true]_textarea]:!resize-none [&[data-vtg-edit-fill=true]_textarea]:![line-height:inherit] [&[data-vtg-edit-fill=true][data-vtg-edit-bleed=true]_textarea]:!py-[calc(var(--vtg-table-cell-padding-block)_-_var(--vtg-editor-inset-block))] [&[data-vtg-edit-fill=true]_textarea]:!px-[calc(var(--vtg-table-cell-padding-inline)_-_var(--vtg-editor-inset-inline))]',
     editError:
-      'block mt-[var(--vtg-editor-error-gap)] text-[length:var(--vtg-editor-error-font-size)] text-[color:var(--vtg-cell-error)]',
+      'block mt-[var(--vtg-editor-error-gap)] text-[length:var(--vtg-editor-error-font-size)] text-[color:var(--vtg-cell-error)] data-[vtg-edit-layout=stable]:basis-full data-[vtg-edit-layout=stable]:min-w-0 data-[vtg-edit-layout=stable]:whitespace-normal data-[vtg-edit-layout=stable]:[contain:inline-size] data-[vtg-edit-error=tooltip]:sr-only',
     editTrigger:
       'group/edit-trigger flex w-full min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 [text-align:inherit] [font:inherit] text-inherit cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-primary)]',
     editTriggerValue: 'block min-w-0 flex-1',
@@ -274,10 +287,17 @@ export const elementPlusTableTheme = {
     resizeHandle: '',
   },
   variants: {
+    // 编辑单元格拿不到表格的 size，通过根节点上的变量继承当前尺寸的单元格内边距。
     size: {
-      large: {},
-      middle: {},
-      small: {},
+      large: {
+        root: '[--vtg-table-cell-padding-block:var(--vtg-table-cell-padding-block-lg)] [--vtg-table-cell-padding-inline:var(--vtg-table-cell-padding-inline-lg)]',
+      },
+      middle: {
+        root: '[--vtg-table-cell-padding-block:var(--vtg-table-cell-padding-block-md)] [--vtg-table-cell-padding-inline:var(--vtg-table-cell-padding-inline-md)]',
+      },
+      small: {
+        root: '[--vtg-table-cell-padding-block:var(--vtg-table-cell-padding-block-sm)] [--vtg-table-cell-padding-inline:var(--vtg-table-cell-padding-inline-sm)]',
+      },
     },
     bordered: {
       true: {

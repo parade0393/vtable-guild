@@ -31,6 +31,34 @@ describe('theme presets', () => {
     }
   })
 
+  it.each(['antdv', 'element-plus'] as const)(
+    'gives %s edit cells a stable layout that depends on the size padding variable',
+    (name) => {
+      const table = resolveThemePreset(name).table
+      expect(table.slots.editSizer).toContain('invisible')
+      expect(table.slots.editControl).toContain('var(--vtg-table-cell-padding-block)')
+      // The inline bleed is applied to the control inside the contained layer, never to the layer.
+      expect(table.slots.editControl).toContain('var(--vtg-editor-min-inline-size)')
+      expect(table.slots.editControl).toContain(
+        '[&[data-vtg-edit-layout=stable]>*]:mx-[calc(-1_*_var(--vtg-edit-bleed-inline,0px))]',
+      )
+      expect(table.slots.editError).toContain('data-[vtg-edit-error=tooltip]:sr-only')
+      for (const [size, suffix] of [
+        ['large', 'lg'],
+        ['middle', 'md'],
+        ['small', 'sm'],
+      ] as const) {
+        const variant = table.variants?.size?.[size] as Record<string, string>
+        expect(variant.root).toContain(
+          `[--vtg-table-cell-padding-block:var(--vtg-table-cell-padding-block-${suffix})]`,
+        )
+        expect(variant.root).toContain(
+          `[--vtg-table-cell-padding-inline:var(--vtg-table-cell-padding-inline-${suffix})]`,
+        )
+      }
+    },
+  )
+
   it('resolves built-in locales and keeps the default table theme aligned with the antdv preset', () => {
     expect(resolveBuiltInTableLocale('antdv', 'en-US')?.header.sortTriggerAsc).toBeTruthy()
     expect(resolveBuiltInLocale('element-plus', 'zh-CN')?.table.empty.text).toBeTruthy()

@@ -29,6 +29,9 @@
   --vtg-cell-tag-bg: color-mix(in srgb, currentcolor 8%, var(--vtg-table-bg));
   --vtg-cell-tag-border: color-mix(in srgb, currentcolor 30%, transparent);
   --vtg-cell-progress-min-width: 100px;
+  --vtg-editor-inset-block: 2px;
+  --vtg-editor-inset-inline: 2px;
+  --vtg-editor-min-inline-size: 64px;
   --vtg-editor-error-gap: 2px;
   --vtg-editor-error-font-size: 14px;
   --vtg-editor-radius: 6px;

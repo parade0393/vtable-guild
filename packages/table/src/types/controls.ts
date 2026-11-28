@@ -4,6 +4,7 @@ import type { TableDictionaryOption } from './dictionary'
 /** Keys registered by both host control factories; enum aliases select and money uses InputNumber. */
 export type TableBuiltinControlValueType =
   | 'text'
+  | 'textarea'
   | 'select'
   | 'enum'
   | 'digit'
@@ -74,6 +75,11 @@ export interface TableControlLightFilterOptions {
 export type TableControlRenderer = ((context: TableControlContext) => VNodeChild) & {
   lightFilter?: TableControlLightFilterOptions
   cellEdit?: TableControlCellEditOptions
+  /**
+   * Stretch the control over the full height of its cell in the 'stable' edit layout.
+   * For multi-line controls: a cell whose text wraps is then edited in a box of the same size.
+   */
+  fill?: boolean
 }
 
 /** Optional form renderer metadata on a controls registry. */
@@ -93,6 +99,8 @@ export type TableControls = Readonly<
 /** Pass components already installed by the host application. No UI library is imported here. */
 export interface TableControlComponents {
   Input: Component
+  /** Multi-line input. Ant Design Vue defaults to Input.TextArea; Element Plus uses Input with type="textarea". */
+  TextArea?: Component
   Select: Component
   InputNumber: Component
   DatePicker: Component

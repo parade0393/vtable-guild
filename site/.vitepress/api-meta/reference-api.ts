@@ -1542,6 +1542,11 @@ export const referenceApiTables = {
     headers: ['valueType', '控件', '取值格式与常用配置'],
     rows: [
       ['`text`', '文本输入框', '文本；`placeholder / maxlength` 等宿主属性。'],
+      [
+        '`textarea`',
+        '多行文本框',
+        '文本，可含换行。编辑表格时回车换行，`Ctrl / ⌘ + Enter` 提交；在 `stable` 布局下文本框撑满单元格。',
+      ],
       ['`select`', '选择框', '单值或多选数组；字段 `options / dictionary` 提供选项。'],
       ['`enum`', '`select` 的别名', '与 `select` 完全相同。'],
       ['`digit`', '数字输入框', '数字；用 `min / max / step / precision` 配置宿主控件。'],
@@ -1774,6 +1779,18 @@ export const referenceApiTables = {
         '`boolean`',
         '`true`',
         '单元格触发模式下，是否在活动单元格内回退显示行级保存/取消错误。',
+      ],
+      [
+        '`layout`',
+        "`'stable' \\| 'flow'`",
+        "`'stable'`",
+        '编辑单元格的布局方式；`stable` 把控件叠在展示内容上，进入编辑时列宽和行高不变，`flow` 让控件按自身尺寸撑开单元格。',
+      ],
+      [
+        '`errorPlacement`',
+        "`'inline' \\| 'tooltip'`",
+        "`'inline'`",
+        '字段错误的展示位置；`inline` 在控件下方占一行并撑高行，`tooltip` 在悬停或聚焦单元格时以气泡提示，行高不变。',
       ],
       [
         '`isDraftEqual`',

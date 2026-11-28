@@ -1099,6 +1099,11 @@ export const referenceApiTablesEnFeatures = {
     rows: [
       ['`text`', 'Text input', 'Text; host props such as `placeholder / maxlength`.'],
       [
+        '`textarea`',
+        'Multi-line text input',
+        'Text that may contain line breaks. In an editable table Enter breaks the line and `Ctrl / ⌘ + Enter` commits; in the `stable` layout the box fills its cell.',
+      ],
+      [
         '`select`',
         'Select',
         'Single value or array; field `options / dictionary` supplies options.',
@@ -1406,6 +1411,18 @@ export const referenceApiTablesEnFeatures = {
         '`boolean`',
         '`true`',
         'Whether to fall back to row-level save/cancel errors inside the active cell in cell-trigger mode.',
+      ],
+      [
+        '`layout`',
+        "`'stable' \\| 'flow'`",
+        "`'stable'`",
+        'How an editing cell takes part in layout: `stable` stacks the control over the display content so column widths and row heights stay unchanged, `flow` lets the control size the cell.',
+      ],
+      [
+        '`errorPlacement`',
+        "`'inline' \\| 'tooltip'`",
+        "`'inline'`",
+        'Where a field error is shown: `inline` takes a line below the control and makes the row taller, `tooltip` shows it while the cell is hovered or focused and keeps the row height.',
       ],
       [
         '`isDraftEqual`',

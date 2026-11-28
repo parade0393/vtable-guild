@@ -140,6 +140,7 @@ export type TableSlots =
   | 'cellStatus'
   | 'cellTag'
   | 'editCell'
+  | 'editSizer'
   | 'editControl'
   | 'editError'
   | 'editTrigger'

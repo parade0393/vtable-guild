@@ -521,6 +521,24 @@ export const themeCssVarGroups: Readonly<Record<string, readonly CssVarEntry[]>>
   ],
   'tokens-editor': [
     token(
+      '--vtg-editor-inset-block',
+      '稳定布局下控件与行上下边缘的最小间隙',
+      'Minimum gap between the control and the row edges in stable layout',
+      editorFeatures,
+    ),
+    token(
+      '--vtg-editor-inset-inline',
+      '稳定布局下控件外扩时与单元格左右边缘的最小间隙',
+      'Minimum gap between a control that grows into the cell padding and the cell edges in stable layout',
+      editorFeatures,
+    ),
+    token(
+      '--vtg-editor-min-inline-size',
+      '稳定布局下控件的期望最小宽度，不足时向单元格左右内边距外扩',
+      'Preferred minimum control width in stable layout; a narrower control grows into the inline cell padding',
+      editorFeatures,
+    ),
+    token(
       '--vtg-editor-error-gap',
       '控件与错误文字间距',
       'Gap between the control and the error text',

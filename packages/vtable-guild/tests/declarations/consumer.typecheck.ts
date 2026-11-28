@@ -18,6 +18,7 @@ import {
   type TableRequestPolling,
   VTableQuery,
   VTableEditCell,
+  VTableEditShell,
   useTableQuery,
   useTableEditable,
   deriveTableQueryFields,
@@ -131,6 +132,8 @@ const _invalidQueryField: TableQueryField<{ name: string }> = { name: 'missing' 
 const _editable = useTableEditable<Member>({
   rowKey: 'id',
   trigger: 'click',
+  layout: 'stable',
+  errorPlacement: 'tooltip',
   columns: [{ dataIndex: 'name', editor: {} }],
   controls: { text: () => null },
 })
@@ -139,7 +142,19 @@ const _editorCell: EditCellProps = {
   edit: _editable,
   cell: { record: { id: 1, name: 'A' }, column: { dataIndex: 'name' }, text: 'A', index: 0 },
   emptyText: '—',
+  layout: 'flow',
+  errorPlacement: 'inline',
 }
+type EditShellProps = Parameters<typeof VTableEditShell<Member>>[0]
+const _editShell: EditShellProps = {
+  cell: _editorCell.cell,
+  original: _editable.getOriginal(1),
+  layout: 'stable',
+  error: 'Required',
+  errorPlacement: 'tooltip',
+  ui: { editSizer: 'opacity-0' },
+}
+void _editShell
 const _legacyEditorCell: EditCellProps = {
   edit: { renderEditor: _editable.renderEditor },
   cell: { record: { id: 1, name: 'A' }, column: { dataIndex: 'name' }, text: 'A', index: 0 },

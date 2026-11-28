@@ -63,7 +63,7 @@
 
 ## 注册已有 UI 库的控件
 
-应用已经安装的宿主组件传给适配工厂，组件库不会导入另一套 UI 库。两个工厂都注册下文列出的 10 种内置控件键。
+应用已经安装的宿主组件传给适配工厂，组件库不会导入另一套 UI 库。两个工厂都注册下文列出的 11 种内置控件键。
 
 ```ts
 import { Button, DatePicker, Form, Input, InputNumber, Select, TimePicker } from 'ant-design-vue'
@@ -82,12 +82,12 @@ const controls: TableControls = createAntdvTableControls({
 })
 ```
 
-Antdv Next 可直接从 `antdv-next` 导入 `Form`、`FormItem` 和 `Button`。使用 Element Plus 时，把 `ElForm`、`ElFormItem` 和 `ElButton` 分别作为 `Form`、`FormItem` 和 `Button` 传给 `createElementPlusTableControls`，同时注册 `Input: ElInput`、`Select: ElSelect`、`Option: ElOption` 等控件。
+Antdv Next 可直接从 `antdv-next` 导入 `Form`、`FormItem` 和 `Button`。使用 Element Plus 时，把 `ElForm`、`ElFormItem` 和 `ElButton` 分别作为 `Form`、`FormItem` 和 `Button` 传给 `createElementPlusTableControls`，同时注册 `Input: ElInput`、`Select: ElSelect`、`Option: ElOption` 等控件。`textarea` 默认使用 `Input.TextArea`（Ant Design Vue）或 `type="textarea"` 的 `ElInput`（Element Plus）；传入的 `Input` 没有 `TextArea` 静态属性时，另外向工厂传 `TextArea`。
 日期默认通过宿主 `valueFormat` 使用字符串，业务可通过 `fieldProps.valueFormat` 调整。查询与编辑可共享同一份注册表，但各自拥有字段规则与值转换。
 
 ## 查询控件的 valueType {#control-value-types}
 
-`TableQueryField.valueType` 从 `controls` 注册表中选择控件，默认为 `text`。两个适配工厂都注册下表的 10 个内置键。字段类型由 [`TableControlValueType`](/guide/type-reference#tablecontrolvaluetype) 定义，内置键见 [`TableBuiltinControlValueType`](/guide/type-reference#tablebuiltincontrolvaluetype)。
+`TableQueryField.valueType` 从 `controls` 注册表中选择控件，默认为 `text`。两个适配工厂都注册下表的 11 个内置键。字段类型由 [`TableControlValueType`](/guide/type-reference#tablecontrolvaluetype) 定义，内置键见 [`TableBuiltinControlValueType`](/guide/type-reference#tablebuiltincontrolvaluetype)。
 
 <!-- @api: reference control-value-types -->
 

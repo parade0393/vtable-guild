@@ -196,6 +196,72 @@ describe.each([false, true])('host control adapter, element=%s', (element) => {
     expect(commit).toHaveBeenCalledWith('explicit')
   })
 
+  it('breaks the line on Enter in the multi-line control and commits on Ctrl/Cmd+Enter', () => {
+    const TextArea = defineComponent({ render: () => null })
+    const { textarea } = create({ ...host, TextArea })
+    expect(textarea.fill).toBe(true)
+    expect(textarea.cellEdit?.commitOn).toBe('blur')
+
+    const commit = vi.fn()
+    const cancel = vi.fn()
+    const userKeydown = vi.fn()
+    const vnode = textarea(
+      context({
+        mode: 'edit',
+        fieldProps: { onKeydown: userKeydown },
+        cellEdit: { commit, cancel, setPopupOpen: vi.fn() },
+      }),
+    ) as VNode
+    expect(vnode.type).toBe(TextArea)
+    expect(vnode.props?.type).toBeUndefined()
+    expect(vnode.props?.autocomplete).toBe('off')
+    // Ant Design Vue would commit a text input from onPressEnter.
+    expect(vnode.props?.onPressEnter).toBeUndefined()
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
+    vnode.props?.onKeydown(enter)
+    expect(enter.defaultPrevented).toBe(false)
+    expect(commit).not.toHaveBeenCalled()
+
+    for (const modifier of ['ctrlKey', 'metaKey'] as const) {
+      const submit = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        cancelable: true,
+        [modifier]: true,
+      })
+      vnode.props?.onKeydown(submit)
+      expect(submit.defaultPrevented).toBe(true)
+    }
+    expect(commit.mock.calls).toEqual([['explicit'], ['explicit']])
+
+    vnode.props?.onKeydown(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(cancel).toHaveBeenCalledOnce()
+    expect(userKeydown).toHaveBeenCalledTimes(4)
+  })
+
+  it('keeps the multi-line control one row tall while editing unless fieldProps say otherwise', () => {
+    const { textarea } = create({ ...host, TextArea: Host })
+    expect((textarea(context({ mode: 'edit' })) as VNode).props?.rows).toBe(1)
+    expect(
+      (textarea(context({ mode: 'edit', fieldProps: { rows: 3 } })) as VNode).props?.rows,
+    ).toBe(3)
+    // A query form keeps the host default.
+    expect((textarea(context()) as VNode).props?.rows).toBeUndefined()
+  })
+
+  it('resolves the multi-line control from the host input when TextArea is not passed', () => {
+    if (element) {
+      const vnode = controls.textarea(context()) as VNode
+      expect(vnode.type).toBe(Host)
+      expect(vnode.props?.type).toBe('textarea')
+      return
+    }
+    expect(() => controls.textarea(context())).toThrow(/TextArea/)
+    const TextArea = defineComponent({ render: () => null })
+    const Input = Object.assign(defineComponent({ render: () => null }), { TextArea })
+    expect((create({ ...host, Input }).textarea(context()) as VNode).type).toBe(TextArea)
+  })
+
   it.each([
     ['select', false, 'change'],
     ['select', true, 'popup-close'],

@@ -18,6 +18,8 @@ export const controlsContract: TableControls = {
 export const editableOptionsContract: UseTableEditableOptions<Row> = {
   rowKey: 'id',
   trigger: 'click',
+  layout: 'flow',
+  errorPlacement: 'tooltip',
   controls: controlsContract,
   columns: [{ dataIndex: ['profile', 'name'], editor: editorContract }],
   createRecord: () => ({ id: -1, profile: { name: '' }, amount: 1 }),
@@ -40,6 +42,21 @@ export function editableContract() {
     record: { id: 1, profile: { name: 'A' }, amount: 1 },
     column: { dataIndex: 'amount', editor: {} },
   })
+  const _layout: 'stable' | 'flow' = edit.layout
+  const _errorPlacement: 'inline' | 'tooltip' = edit.errorPlacement
+  const _rendered = edit.renderEditor(
+    {
+      record: { id: 1, profile: { name: 'A' }, amount: 1 },
+      column: { dataIndex: 'amount', editor: {} },
+      value: 1,
+      text: 1,
+      index: 0,
+      renderIndex: 0,
+    },
+    { editSizer: 'opacity-0' },
+    { layout: 'stable', errorPlacement: 'inline', sizer: (cell) => cell.record.amount },
+  )
+  void [_layout, _errorPlacement, _rendered]
   void [_original, _validation, _canEdit, _startCell, _commitCell, _cancelCell, _field]
   const _invalid: UseTableEditableOptions<Row> = {
     // @ts-expect-error Row keys must belong to the business record.

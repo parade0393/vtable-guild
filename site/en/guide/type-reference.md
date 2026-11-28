@@ -346,7 +346,7 @@ Types for the controlled column configuration, density and custom label of `VTab
 
 ### TableBuiltinControlValueType
 
-All 10 built-in control keys registered by `createAntdvTableControls` and `createElementPlusTableControls`, shared by query schemas and column editors. See [Schema query control types](/en/guide/schema-query#control-value-types) for configuration, registration and fallback behavior.
+All 11 built-in control keys registered by `createAntdvTableControls` and `createElementPlusTableControls`, shared by query schemas and column editors. See [Schema query control types](/en/guide/schema-query#control-value-types) for configuration, registration and fallback behavior.
 
 <<< @/.vitepress/type-declarations/features.ts#TableBuiltinControlValueType
 
@@ -372,7 +372,7 @@ The extensible type used by query field `valueType`, column `search.valueType` a
 
 ### useTableEditable
 
-`UseTableEditableOptions<TRecord>` inherits the row editing options, with conversions provided by each column's `convertValue / transform`. The return value inherits all state and methods from `useTableEdit` and adds `getCell` and `renderEditor`. The declarations below also list the row data in `TableEditableCellContext`; see [VTableQuery](#vtablequery) above for the host control context and registry declarations. `VTableEditCellProps` is a documentation helper describing the component inputs. See the [Column editing API](/en/guide/editable-columns#api) for usage.
+`UseTableEditableOptions<TRecord>` inherits the row editing options, with conversions provided by each column's `convertValue / transform`. The return value inherits all state and methods from `useTableEdit` and adds `getCell` and `renderEditor`. The declarations below also list the row data in `TableEditableCellContext`; see [VTableQuery](#vtablequery) above for the host control context and registry declarations. `VTableEditCellProps` and `VTableEditShellProps` are documentation helpers describing the component inputs. See the [Column editing API](/en/guide/editable-columns#api) for usage.
 
 <<< @/.vitepress/type-declarations/features.ts#ColumnEditableProtocol
 

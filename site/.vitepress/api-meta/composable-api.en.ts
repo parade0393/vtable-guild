@@ -56,6 +56,8 @@ export const composableApiTablesEn = {
     headers: ['Method', 'Type', 'Description'],
     rows: [
       ['`trigger`', "`'manual' \\| 'click'`", 'Active editing trigger mode.'],
+      ['`layout`', "`'stable' \\| 'flow'`", 'Resolved edit layout.'],
+      ['`errorPlacement`', "`'inline' \\| 'tooltip'`", 'Resolved field error placement.'],
       [
         '`activeCells`',
         '`ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>`',
@@ -93,8 +95,8 @@ export const composableApiTablesEn = {
       ],
       [
         '`renderEditor`',
-        '`(context: CustomRenderContext<TRecord>, ui?: Partial<Record<TableEditCellUiSlots, string>>) => VNodeChild`',
-        'Render the registered host editor. In a TSX `bodyCell` slot, pass `{ ...cell, value: cell.text, renderIndex: cell.index }`. Returns `undefined` without an editor context so the table can render the read-only cell.',
+        '`(context: CustomRenderContext<TRecord>, ui?: Partial<Record<TableEditCellUiSlots, string>>, options?: TableEditRenderOptions<TRecord>) => VNodeChild`',
+        'Render the registered host editor. The third argument overrides `layout` and `errorPlacement` for one cell and customizes the hidden layer through `sizer`. In a TSX `bodyCell` slot, pass `{ ...cell, value: cell.text, renderIndex: cell.index }`. Returns `undefined` without an editor context so the table can render the read-only cell.',
       ],
     ],
   },
@@ -188,7 +190,7 @@ export const composableApiTablesEn = {
     rows: [
       [
         '`edit`',
-        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> & Partial<Pick<UseTableEditableReturn<TRecord>, 'trigger' \\| 'getCell' \\| 'canEditCell' \\| 'startCell' \\| 'ui'>>`",
+        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> & Partial<Pick<UseTableEditableReturn<TRecord>, 'trigger' \\| 'layout' \\| 'errorPlacement' \\| 'getCell' \\| 'canEditCell' \\| 'startCell' \\| 'ui'>>`",
         'Required',
         'The useTableEditable return value, or an object implementing the same renderEditor protocol.',
       ],
@@ -206,10 +208,64 @@ export const composableApiTablesEn = {
       ],
       ['`editIcon`', '`boolean`', '`true`', 'Whether to display the edit icon on hover or focus.'],
       [
+        '`layout`',
+        "`'stable' \\| 'flow'`",
+        '-',
+        'Overrides the `layout` of useTableEditable for this cell.',
+      ],
+      [
+        '`errorPlacement`',
+        "`'inline' \\| 'tooltip'`",
+        '-',
+        'Overrides the `errorPlacement` of useTableEditable for this cell.',
+      ],
+      [
         '`ui`',
         '`Partial<Record<TableEditCellUiSlots, string>>`',
         '-',
         'Overrides the edit cell or trigger slot classes for this cell.',
+      ],
+    ],
+  },
+  'edit-shell-props': {
+    headers: ['Prop', 'Type', 'Default', 'Description'],
+    rows: [
+      [
+        '`cell`',
+        '`TableBodyCellSlotProps<TRecord>`',
+        'Required',
+        'The complete VTable bodyCell slot context.',
+      ],
+      [
+        '`original`',
+        '`TRecord`',
+        '`cell.record`',
+        'The record before editing, e.g. `edit.getOriginal(key)`. The hidden layer renders it, so draft changes never resize the cell.',
+      ],
+      [
+        '`layout`',
+        "`'stable' \\| 'flow'`",
+        "`'stable'`",
+        'How the editing cell takes part in layout; same meaning as the `layout` option of useTableEditable.',
+      ],
+      [
+        '`fill`',
+        '`boolean`',
+        '`false`',
+        'Stretch the control to the height of the cell, for a multi-line control such as a textarea. Only applies to the `stable` layout.',
+      ],
+      ['`error`', '`string`', '-', 'Error message of the current field.'],
+      [
+        '`errorPlacement`',
+        "`'inline' \\| 'tooltip'`",
+        "`'inline'`",
+        'Where the error is shown; same meaning as the `errorPlacement` option of useTableEditable.',
+      ],
+      [
+        '`ui`',
+        '`Partial<Record<TableEditCellUiSlots, string>>`',
+        '-',
+        'Overrides the edit slot classes for this cell.',
       ],
     ],
   },

@@ -127,7 +127,7 @@ import {
 
 `VTableQuery` 接收 `useTableQuery` 状态、宿主控件注册表和 `fields` 或 `columns`。默认渲染响应式 `QueryFilter`，使用 `layoutType="LightFilter"` 可显示标签与弹层。通过 `validate` 接入宿主表单校验，放在已有 Form 内时使用 `rootTag="div"`。详见 [Schema 查询区](/guide/schema-query)。
 
-`useTableEditable` 接 columns、controls 和行编辑选项，将 `column.editor` 的条件、转换、规则和字典接入同一行草稿。模板通过 `VTableEditCell` 桥接，TSX 可调用 renderEditor；无编辑内容时保留只读回退。见 [列级编辑](/guide/editable-columns)。
+`useTableEditable` 接 columns、controls 和行编辑选项，将 `column.editor` 的条件、转换、规则和字典接入同一行草稿。模板通过 `VTableEditCell` 桥接，TSX 可调用 renderEditor；无编辑内容时保留只读回退。进入编辑时默认不改变列宽和行高（`layout: 'stable'`），`errorPlacement: 'tooltip'` 让校验错误也不撑高行；手写控件用 `VTableEditShell` 获得同样的布局。见 [列级编辑](/guide/editable-columns)。
 
 `useTableEdit / useTableEditable` 的受控 dataSource/onChange、records、getOriginal/getDrafts/getValues/validateAll/reset、createRecord/maxRows 和 add 的位置/缓存策略用于主表单明细。validateAll 返回同次校验的提交快照，包含客户端持有的离屏记录，不调用保存；onChange 不随逐键输入触发。见 [明细表单](/guide/detail-form)。
 

@@ -40,6 +40,8 @@ export const composableApiTables = {
     headers: ['方法', '类型', '说明'],
     rows: [
       ['`trigger`', "`'manual' \\| 'click'`", '当前编辑触发模式。'],
+      ['`layout`', "`'stable' \\| 'flow'`", '解析后的编辑布局方式。'],
+      ['`errorPlacement`', "`'inline' \\| 'tooltip'`", '解析后的字段错误展示位置。'],
       [
         '`activeCells`',
         '`ComputedRef<ReadonlyMap<Key, TableEditableActiveCell>>`',
@@ -77,8 +79,8 @@ export const composableApiTables = {
       ],
       [
         '`renderEditor`',
-        '`(context: CustomRenderContext<TRecord>, ui?: Partial<Record<TableEditCellUiSlots, string>>) => VNodeChild`',
-        '渲染注册的宿主编辑器。在 TSX 的 `bodyCell` 中传入 `{ ...cell, value: cell.text, renderIndex: cell.index }`。没有编辑上下文时返回 `undefined`，表格继续使用只读展示。',
+        '`(context: CustomRenderContext<TRecord>, ui?: Partial<Record<TableEditCellUiSlots, string>>, options?: TableEditRenderOptions<TRecord>) => VNodeChild`',
+        '渲染注册的宿主编辑器。第三个参数可按单元格覆盖 `layout`、`errorPlacement`，并用 `sizer` 自定义占位层内容。在 TSX 的 `bodyCell` 中传入 `{ ...cell, value: cell.text, renderIndex: cell.index }`。没有编辑上下文时返回 `undefined`，表格继续使用只读展示。',
       ],
     ],
   },
@@ -144,7 +146,7 @@ export const composableApiTables = {
     rows: [
       [
         '`edit`',
-        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> & Partial<Pick<UseTableEditableReturn<TRecord>, 'trigger' \\| 'getCell' \\| 'canEditCell' \\| 'startCell' \\| 'ui'>>`",
+        "`Pick<UseTableEditableReturn<TRecord>, 'renderEditor'> & Partial<Pick<UseTableEditableReturn<TRecord>, 'trigger' \\| 'layout' \\| 'errorPlacement' \\| 'getCell' \\| 'canEditCell' \\| 'startCell' \\| 'ui'>>`",
         '必填',
         '传入 useTableEditable 返回值，或提供同一 renderEditor 协议的对象。',
       ],
@@ -157,10 +159,59 @@ export const composableApiTables = {
       ['`emptyText`', '`string`', '-', '单元格点击编辑只读触发态为空时的兜底文案。'],
       ['`editIcon`', '`boolean`', '`true`', '是否在悬停或聚焦触发器时显示编辑图标。'],
       [
+        '`layout`',
+        "`'stable' \\| 'flow'`",
+        '-',
+        '覆盖 useTableEditable 的 `layout`，只作用于当前单元格。',
+      ],
+      [
+        '`errorPlacement`',
+        "`'inline' \\| 'tooltip'`",
+        '-',
+        '覆盖 useTableEditable 的 `errorPlacement`，只作用于当前单元格。',
+      ],
+      [
         '`ui`',
         '`Partial<Record<TableEditCellUiSlots, string>>`',
         '-',
         '覆盖当前单元格的编辑或触发器 slot class。',
+      ],
+    ],
+  },
+  'edit-shell-props': {
+    headers: ['Prop', '类型', '默认值', '说明'],
+    rows: [
+      ['`cell`', '`TableBodyCellSlotProps<TRecord>`', '必填', 'VTable bodyCell 的完整插槽上下文。'],
+      [
+        '`original`',
+        '`TRecord`',
+        '`cell.record`',
+        '编辑前的记录，例如 `edit.getOriginal(key)`。占位层按它渲染，草稿变化不会改变单元格尺寸。',
+      ],
+      [
+        '`layout`',
+        "`'stable' \\| 'flow'`",
+        "`'stable'`",
+        '编辑单元格的布局方式，含义同 useTableEditable 的 `layout`。',
+      ],
+      [
+        '`fill`',
+        '`boolean`',
+        '`false`',
+        '让控件撑满单元格的高度，用于多行文本框这类多行控件。仅在 `stable` 布局下生效。',
+      ],
+      ['`error`', '`string`', '-', '当前字段的错误文案。'],
+      [
+        '`errorPlacement`',
+        "`'inline' \\| 'tooltip'`",
+        "`'inline'`",
+        '错误的展示位置，含义同 useTableEditable 的 `errorPlacement`。',
+      ],
+      [
+        '`ui`',
+        '`Partial<Record<TableEditCellUiSlots, string>>`',
+        '-',
+        '覆盖当前单元格的编辑 slot class。',
       ],
     ],
   },

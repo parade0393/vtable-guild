@@ -230,6 +230,7 @@ export type ComposableApiContracts = [
   >,
   Assert<Equal<Names<'editable-cell-context'>, keyof Public.TableEditableCellContext<object>>>,
   Assert<Equal<Names<'edit-cell-props'>, ComponentOwnPropName<typeof Public.VTableEditCell>>>,
+  Assert<Equal<Names<'edit-shell-props'>, ComponentOwnPropName<typeof Public.VTableEditShell>>>,
   Assert<Equal<Names<'column-state-options'>, keyof Public.UseColumnStateOptions>>,
   Assert<Equal<Names<'column-state-return'>, keyof ReturnType<typeof Public.useColumnState>>>,
   Assert<Equal<Names<'column-state-value'>, keyof Public.TableColumnStateValue>>,

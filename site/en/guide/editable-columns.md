@@ -43,7 +43,7 @@ const controls = createElementPlusTableControls({
 })
 ```
 
-These two factories only receive the components you pass in and do not import the UI library. The application imports the host component styles. The built-in wired types are `text / select / enum / digit / money / date / dateRange / dateTime / dateTimeRange / time`; queries and editing can share the same registry.
+These two factories only receive the components you pass in and do not import the UI library. The application imports the host component styles. The built-in wired types are `text / textarea / select / enum / digit / money / date / dateRange / dateTime / dateTimeRange / time`; queries and editing can share the same registry.
 
 `editor.valueType` uses the extensible [`TableControlValueType`](/en/guide/type-reference#tablecontrolvaluetype). See [Schema query control types](/en/guide/schema-query#control-value-types) for the complete built-in type table, common configuration, custom registration and differences from display types.
 
@@ -162,6 +162,79 @@ const { records } = edit
 ```
 
 `canEditCell(cell)` shows the edit button for eligible cells. `getCell(cell)` keeps the active control and its validation message visible. If `editable` becomes false or `readonly / disabled` becomes true during editing, the control blocks further input and shows a **Cancel editing** button. If the condition allows editing again, you can correct the current draft. If clearing the field itself triggered the restriction, cancel to restore the previous value and reopen the cell.
+
+## Layout stability
+
+Entering edit mode keeps column widths and row heights unchanged by default. The editing cell keeps an invisible copy of the display content, which alone sizes the cell; the control is stacked over it and fills the column. A table with `table-layout: auto` therefore does not redistribute its columns when inputs appear, and rows are not stretched by the controls.
+
+```ts
+const edit = useTableEditable<Row>({
+  rowKey: 'id',
+  columns,
+  controls,
+  layout: 'stable', // default; 'flow' lets the control size the cell
+  errorPlacement: 'tooltip', // defaults to 'inline'
+})
+```
+
+- `layout` and `errorPlacement` are also props of `VTableEditCell`. They apply to that one cell and take precedence over the composable options.
+- With `errorPlacement: 'inline'` the error takes a line below the control, so a failing row grows taller while column widths stay the same. With `'tooltip'` the error is shown in a tooltip while the cell is hovered or focused and the row height stays the same too; the message is still exposed to screen readers through `role="alert"`.
+- The invisible copy renders the record as it was before editing, so the cell does not resize while the user types. The default slot of `VTableEditCell` is used for both the display state and the copy, so custom display content such as a tag belongs in the default slot rather than in a `v-else` branch:
+
+```vue
+<VTableEditCell v-if="edit.getCell(cell)" :edit="edit" :cell="cell">
+  <template #default="{ record }">
+    <StatusTag :value="record.status" />
+  </template>
+</VTableEditCell>
+```
+
+Things to know before relying on it:
+
+- The display content is rendered a second time. The copy is `aria-hidden`, invisible and not interactive, but its components mount as usual. If the display content has side effects (requests, tracking), replace the copy with plain content through the `sizer` option in the third argument of `renderEditor`, or through the default slot.
+- The control is as wide as the display content, that is the column minus the inline padding of the cell. When that is less than `--vtg-editor-min-inline-size` (`64px` by default), the control grows into the inline padding, up to `--vtg-editor-inset-inline` (`2px` by default) from the cell edges. A column narrower than the padding and buttons of the control itself still cannot show the value after that: set `width / minWidth` on the column, or use `layout="flow"` for that cell. Columns that display one or two digits in auto layout are the usual case; the Element Plus number input reserves 84px for its two buttons, which `fieldProps: { controls: false }` removes.
+- The control cannot be taller than the row minus `--vtg-editor-inset-block` (`2px` by default) on each side. The default row heights of both presets fit the default host controls. Element Plus rows with `size="small"` are shorter and need small controls as well (`fieldProps: { size: 'small' }`). For multi-line input use the built-in `textarea`, see [Multi-line text](#multi-line-text); use `layout="flow"` for other taller controls.
+- When you change the cell padding, override `--vtg-table-cell-padding-block` (vertical) and `--vtg-table-cell-padding-inline` (horizontal) to match, so the control can extend towards the cell edges correctly.
+- It relies on CSS `contain: inline-size`: Chrome / Edge 105, Safari 16 and Firefox 121 or later.
+
+### Multi-line text
+
+When the text of a cell wraps, set its editor to the built-in `textarea`. The box fills the cell: it is as many lines tall as the displayed text, the text stays where it was and wraps at the same width, and neither the column width nor the row height changes.
+
+```ts
+const columns = [
+  {
+    dataIndex: 'remark',
+    title: 'Remark',
+    width: 240,
+    editor: { valueType: 'textarea' },
+    // Keep the line breaks of the text when it is displayed
+    customCell: () => ({ style: { whiteSpace: 'pre-line' } }),
+  },
+]
+```
+
+- Enter breaks the line, `Ctrl + Enter` (`⌘ + Enter` on macOS) commits and `Esc` cancels. When cells are edited on click, leaving the box commits as well.
+- Text that outgrows the cell scrolls inside the box; after saving, the row height follows the new content.
+- Browsers collapse line breaks into spaces when displaying text. To show saved line breaks as typed, set `white-space: pre-line` on the column through `customCell`, as in the example.
+- While editing, the box defaults to `rows: 1`, so in an empty cell it is as tall as a single-line input. A larger `rows` or `autoSize` in `fieldProps` can make the box taller than its cell, and the row then grows when editing starts.
+- Ant Design Vue uses `Input.TextArea` and Element Plus uses `ElInput` with `type="textarea"`. Pass `TextArea` to the control factory to use another component.
+
+A multi-line control you register yourself fills its cell too when it carries `fill: true`:
+
+```ts
+const controls = {
+  ...createAntdvTableControls({ Input, Select, InputNumber, DatePicker }),
+  markdown: Object.assign(
+    (field: TableControlContext) => h(MarkdownInput, { ...field.fieldProps }),
+    {
+      fill: true,
+    },
+  ),
+}
+```
+
+`fill` lays the layer that holds the control over the whole cell, leaving the editor inset on each side; direct children of that layer and `textarea` elements follow. Controls with another structure have to set `height: 100%` themselves.
 
 ## Conversion, linkage and validation
 

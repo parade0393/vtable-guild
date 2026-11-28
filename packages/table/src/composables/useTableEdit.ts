@@ -65,7 +65,11 @@ function thrownValidationError(cause: unknown): TableEditError {
 export function useTableEdit<TRecord extends object>(
   options: UseTableEditOptions<TRecord>,
 ): UseTableEditReturn<TRecord> {
-  const { getDraftRevision: _getDraftRevision, ...edit } = createTableEdit(options)
+  const {
+    getDraftRevision: _getDraftRevision,
+    peekOriginal: _peekOriginal,
+    ...edit
+  } = createTableEdit(options)
   return { ...edit, start: (record) => edit.start(record), save: (key) => edit.save(key) }
 }
 
@@ -74,6 +78,8 @@ export function createTableEdit<TRecord extends object>(
   options: UseTableEditOptions<TRecord>,
 ): Omit<UseTableEditReturn<TRecord>, 'save' | 'start'> & {
   getDraftRevision: (key: Key) => number | undefined
+  /** The stored snapshot itself, for read-only rendering without a clone per call. */
+  peekOriginal: (key: Key) => TRecord | undefined
   start: (record: TRecord, acceptDraft?: (draft: TRecord) => boolean) => boolean
   save: (key: Key, cell?: CellValidation<TRecord>) => Promise<TRecord | undefined>
 } {
@@ -675,6 +681,7 @@ export function createTableEdit<TRecord extends object>(
     }),
     isEditing: (key) => entries.value.has(key),
     getDraftRevision: (key) => entries.value.get(key)?.revision,
+    peekOriginal: (key) => entries.value.get(key)?.original,
     getDraft: (key) => {
       const entry = entries.value.get(key)
       return entry ? clone(entry.draft) : undefined

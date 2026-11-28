@@ -39,6 +39,36 @@ While the user is typing, call only `setDraft()`; do not directly modify the sou
 
 The editing state lives in the composable, so drafts are not lost when virtual rows are unmounted off-screen. Pagination, refreshing and data replacement do not cancel drafts automatically either; the application needs to call `cancel / cancelAll` explicitly when leaving the page, switching datasets or deleting records.
 
+## Layout of hand-written controls
+
+When you use `useTableEdit` directly and write the controls in `bodyCell` yourself, wrap each control in `VTableEditShell`. Entering edit mode then changes neither column widths nor row heights, the same behavior as [layout stability for column editors](/en/guide/editable-columns#layout-stability).
+
+```vue
+<VTable :columns="columns" :data-source="edit.records.value" row-key="id">
+  <template #bodyCell="cell">
+    <VTableEditShell
+      v-if="edit.isEditing(cell.record.id) && cell.column.dataIndex === 'name'"
+      :cell="cell"
+      :original="edit.getOriginal(cell.record.id)"
+      :error="edit.errors.value.get(cell.record.id)?.fields?.name"
+      error-placement="tooltip"
+    >
+      <Input
+        :value="edit.getDraft(cell.record.id)?.name"
+        @update:value="(name) => edit.setDraft(cell.record.id, { name })"
+      />
+    </VTableEditShell>
+  </template>
+</VTable>
+```
+
+When the control is a multi-line textarea, add `fill` to `VTableEditShell`: the box is stretched to the height of the cell, which suits columns whose text wraps.
+
+- The default slot holds the control. It is stretched to the column width, so it needs no width of its own.
+- The placeholder content follows the column's display rules by default (`valueType`, `valueEnum`, `customRender` and so on). If the display state is custom content, provide the same content through the `display` slot; it receives the cell context as it was before editing.
+- When the table's `dataSource` contains drafts, as `edit.records` does, pass `original` so the placeholder does not change while the user types.
+- `error` comes from your code, and `errorPlacement` means the same as in `useTableEditable`.
+
 ## Capability boundaries
 
 `useTableEdit` already provides the row-level state, validation and save protocol; the following are still composed by the application:
@@ -88,6 +118,10 @@ With `dataSource`, `records` contains source rows and drafts and can be bound to
 The second argument to `add(record, config)` controls position and caching. When `record` is omitted, `createRecord()` supplies it.
 
 <!-- @api: reference editing-add-config -->
+
+### VTableEditShell Props
+
+<!-- @api: reference edit-shell-props -->
 
 ### VTable Props
 

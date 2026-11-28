@@ -43,7 +43,7 @@ const controls = createElementPlusTableControls({
 })
 ```
 
-这两个工厂只接收传入的组件，不导入 UI 库。由应用导入宿主组件样式。内置接线类型包括 `text / select / enum / digit / money / date / dateRange / dateTime / dateTimeRange / time`，查询和编辑可共享同一注册表。
+这两个工厂只接收传入的组件，不导入 UI 库。由应用导入宿主组件样式。内置接线类型包括 `text / textarea / select / enum / digit / money / date / dateRange / dateTime / dateTimeRange / time`，查询和编辑可共享同一注册表。
 
 `editor.valueType` 使用可扩展的 [`TableControlValueType`](/guide/type-reference#tablecontrolvaluetype)。完整内置类型表、常用配置、自定义注册以及与展示类型的区别集中说明在 [Schema 查询控件类型](/guide/schema-query#control-value-types)。
 
@@ -161,6 +161,79 @@ const { records } = edit
 ```
 
 `canEditCell(cell)` 为允许编辑的单元格显示点击入口，`getCell(cell)` 让活动格继续显示控件和校验错误。编辑中若 `editable` 变为假，或 `readonly / disabled` 变为真，控件停止接受输入，并出现“取消编辑”按钮。条件恢复后可继续修正当前草稿。如果清空字段本身触发了限制，可以取消本次编辑，恢复原值后重新输入。
+
+## 布局稳定
+
+进入编辑时，列宽和行高默认保持不变。编辑单元格里保留一份不可见的展示内容，由它决定单元格尺寸，控件叠在上面并撑满列宽。因此 `table-layout: auto` 的表格不会因为出现输入框而重新分配列宽，行也不会被控件撑高。
+
+```ts
+const edit = useTableEditable<Row>({
+  rowKey: 'id',
+  columns,
+  controls,
+  layout: 'stable', // 默认值；'flow' 让控件按自身尺寸撑开单元格
+  errorPlacement: 'tooltip', // 默认 'inline'
+})
+```
+
+- `layout` 和 `errorPlacement` 也可以作为 `VTableEditCell` 的属性传入，只作用于那一个单元格，优先级高于组合式函数的选项。
+- `errorPlacement: 'inline'` 时，错误在控件下方占一行，出错的行会变高，列宽不变。`'tooltip'` 时错误在悬停或聚焦单元格时以气泡提示，行高也不变；错误文本仍以 `role="alert"` 提供给读屏软件。
+- 不可见的那份内容按编辑前的记录渲染，输入过程中单元格尺寸不会跟着草稿变化。`VTableEditCell` 的默认插槽同时用于展示和占位，所以自定义展示内容（例如标签）应放进默认插槽，而不是写在 `v-else` 分支里：
+
+```vue
+<VTableEditCell v-if="edit.getCell(cell)" :edit="edit" :cell="cell">
+  <template #default="{ record }">
+    <StatusTag :value="record.status" />
+  </template>
+</VTableEditCell>
+```
+
+使用前需要了解几点：
+
+- 展示内容会多渲染一份。它带有 `aria-hidden`，不可见也不可交互，但其中的组件会照常挂载；展示内容有副作用（请求、埋点）时，用 `renderEditor` 第三个参数的 `sizer` 或默认插槽换成纯展示的内容。
+- 控件宽度等于展示内容的宽度，也就是列宽减去单元格的左右内边距。这个宽度不足 `--vtg-editor-min-inline-size`（默认 `64px`）时，控件向左右内边距里外扩，最多扩到距单元格边缘 `--vtg-editor-inset-inline`（默认 `2px`）。列比控件自身的内边距和按钮还窄时，外扩之后内容仍然显示不全，需要给列设置 `width / minWidth`，或对这一格使用 `layout="flow"`。自动布局下只显示一两位数字的列最容易遇到；Element Plus 的数字输入框两侧的加减按钮固定占 84px，窄列里可以用 `fieldProps: { controls: false }` 关掉。
+- 控件高度不能超过行高减去上下各 `--vtg-editor-inset-block`（默认 `2px`）。两套预设的默认行高都能放下宿主的默认控件；Element Plus 的 `size="small"` 行高较小，需要同时使用小号控件（`fieldProps: { size: 'small' }`）。需要多行输入时使用内置的 `textarea`，见[多行文本](#多行文本)；其他更高的控件请使用 `layout="flow"`。
+- 修改单元格的内边距时，同步覆盖 `--vtg-table-cell-padding-block`（上下）和 `--vtg-table-cell-padding-inline`（左右），控件才能正确地贴近单元格的边缘。
+- 依赖 CSS `contain: inline-size`，浏览器要求 Chrome / Edge 105、Safari 16、Firefox 121 及以上。
+
+### 多行文本
+
+单元格里的文本换行显示时，把编辑器设为内置的 `textarea`。编辑框会撑满单元格：展示时有几行，编辑框就有几行高，文字在原来的位置按原来的宽度折行，列宽和行高都不变。
+
+```ts
+const columns = [
+  {
+    dataIndex: 'remark',
+    title: '备注',
+    width: 240,
+    editor: { valueType: 'textarea' },
+    // 展示时保留文本里的换行
+    customCell: () => ({ style: { whiteSpace: 'pre-line' } }),
+  },
+]
+```
+
+- 回车换行，`Ctrl + Enter`（macOS 为 `⌘ + Enter`）提交，`Esc` 取消。点击编辑时，失焦同样会提交。
+- 输入超出单元格的内容时，在编辑框内滚动；保存后行高按新内容重新计算。
+- 浏览器展示文本时默认把换行符折叠成空格。要让保存后的换行照原样显示，像上例那样用 `customCell` 给这一列设置 `white-space: pre-line`。
+- 编辑时文本框默认 `rows: 1`，空单元格里它和单行输入框一样高。用 `fieldProps` 设置更大的 `rows` 或 `autoSize` 后，文本框可能高于单元格，进入编辑时行高会随之变化。
+- Ant Design Vue 默认使用 `Input.TextArea`，Element Plus 使用 `type="textarea"` 的 `ElInput`。要换成别的组件，向控件工厂传 `TextArea`。
+
+自己注册的多行控件加上 `fill: true`，也能撑满单元格：
+
+```ts
+const controls = {
+  ...createAntdvTableControls({ Input, Select, InputNumber, DatePicker }),
+  markdown: Object.assign(
+    (field: TableControlContext) => h(MarkdownInput, { ...field.fieldProps }),
+    {
+      fill: true,
+    },
+  ),
+}
+```
+
+`fill` 把控件所在的层铺到整个单元格上，四边各留出编辑器的间隙，层内的直接子元素和 `textarea` 元素会随之填满。其他结构的控件需要自己设置 `height: 100%`。
 
 ## 转换、联动与校验
 

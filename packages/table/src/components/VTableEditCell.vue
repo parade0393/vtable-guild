@@ -1,10 +1,15 @@
 <script setup lang="ts" generic="TRecord extends object = Record<string, unknown>">
-import { computed, inject, nextTick, ref, shallowRef, watch, type VNodeChild } from 'vue'
+import { computed, h, inject, nextTick, ref, shallowRef, watch, type VNodeChild } from 'vue'
 import { Button, Tooltip, useTheme, VTABLE_GUILD_INJECTION_KEY } from '@vtable-guild/core'
 import { EditOutlinedIcon } from '@vtable-guild/icons'
 import { resolveTableThemePreset } from '@vtable-guild/theme'
 import { TABLE_CONTEXT_KEY, type TableContext } from '../context'
-import type { TableEditCellUiSlots, UseTableEditableReturn } from '../types/editable'
+import type {
+  TableEditCellUiSlots,
+  TableEditErrorPlacement,
+  TableEditLayout,
+  UseTableEditableReturn,
+} from '../types/editable'
 import type { TableBodyCellSlotProps } from '../types/table'
 import type { TableFieldRenderers } from '../types/renderers'
 import { getEllipsisConfig, resolveCellLabel, resolveCellDisplay } from '../utils/cell'
@@ -17,7 +22,7 @@ export type VTableEditCellEdit<TRecord extends object> = Pick<
   Partial<
     Pick<
       UseTableEditableReturn<TRecord>,
-      'trigger' | 'getCell' | 'canEditCell' | 'startCell' | 'ui'
+      'trigger' | 'layout' | 'errorPlacement' | 'getCell' | 'canEditCell' | 'startCell' | 'ui'
     >
   >
 
@@ -29,11 +34,17 @@ const props = withDefaults(
     cell: TableBodyCellSlotProps<TRecord>
     emptyText?: string
     editIcon?: boolean
+    /** Overrides the layout configured on useTableEditable for this cell. */
+    layout?: TableEditLayout
+    /** Overrides the error placement configured on useTableEditable for this cell. */
+    errorPlacement?: TableEditErrorPlacement
     ui?: Partial<Record<TableEditCellUiSlots, string>>
   }>(),
   {
     emptyText: undefined,
     editIcon: true,
+    layout: undefined,
+    errorPlacement: undefined,
     ui: undefined,
   },
 )
@@ -85,20 +96,29 @@ watch(
   { flush: 'sync' },
 )
 
-const display = computed(() => {
+const stable = computed(() => (props.layout ?? props.edit.layout ?? 'stable') === 'stable')
+
+function displayOf(cell: TableBodyCellSlotProps<TRecord>) {
   const emptyText = props.emptyText ?? tableContext.columnEmptyText?.value
-  const value = resolveCellDisplay(props.cell, {
+  const value = resolveCellDisplay(cell, {
     renderers: tableContext.renderers?.value as TableFieldRenderers<TRecord> | undefined,
     locale: tableContext.localeName?.value,
     columnEmptyText: emptyText,
   })
-  if (value.content === '' && emptyText && resolveCellLabel(props.cell).content === '') {
+  if (value.content === '' && emptyText && resolveCellLabel(cell).content === '') {
     return { ...value, content: emptyText }
   }
   return value
-})
+}
+
+const display = computed(() => displayOf(props.cell))
 
 const Display = () => renderCellDisplay(display.value, tableContext.subThemeSlots ?? themeSlots)
+
+// The hidden copy shows the cell as it was before editing, which is not always props.cell.
+function renderDisplay(cell: TableBodyCellSlotProps<TRecord>) {
+  return renderCellDisplay(displayOf(cell), tableContext.subThemeSlots ?? themeSlots)
+}
 
 // An explicit display slot owns the content. Its tooltip can still use the plain enum or field text.
 function tooltipText() {
@@ -146,6 +166,19 @@ function handleTriggerClick() {
   void props.edit.startCell?.(props.cell.record, props.cell.column)
 }
 
+// Hidden copy of the trigger for the pre-edit cell: same value node and icon, so the
+// editing cell keeps exactly the size it had while it was displayed.
+function renderTriggerCopy(cell: TableBodyCellSlotProps<TRecord>) {
+  return h('span', { class: themeSlots.editTrigger() }, [
+    h('span', { class: valueClass.value }, [slots.default?.(cell) ?? renderDisplay(cell)]),
+    props.editIcon
+      ? h('span', { class: themeSlots.editTriggerIcon() }, [
+          slots.icon?.(cell) ?? h(EditOutlinedIcon),
+        ])
+      : null,
+  ])
+}
+
 // This bridge has a stable component identity so a draft update preserves focus and host state.
 const Render = () =>
   props.edit.renderEditor(
@@ -155,6 +188,11 @@ const Render = () =>
       renderIndex: props.cell.index,
     },
     mergedUi.value,
+    {
+      layout: props.layout,
+      errorPlacement: props.errorPlacement,
+      sizer: cellMode.value ? renderTriggerCopy : slots.default,
+    },
   )
 </script>
 
@@ -162,7 +200,12 @@ const Render = () =>
   <template v-if="!cellMode">
     <Render />
   </template>
-  <div v-else-if="activeField" ref="editorHostRef" :class="themeSlots.editCell()">
+  <div
+    v-else-if="activeField"
+    ref="editorHostRef"
+    :class="themeSlots.editCell()"
+    :data-vtg-edit-layout="stable ? 'stable' : undefined"
+  >
     <Render />
     <Button
       v-if="activeField.cellEdit && activeField.disabled && edit.canEditCell?.(cell) === false"

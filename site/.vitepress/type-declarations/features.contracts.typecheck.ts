@@ -249,7 +249,7 @@ export type EditingDeclarationContracts = [
       Docs.VTableEditCellProps,
       Pick<
         PropInputs<Parameters<typeof Public.VTableEditCell<Record<string, unknown>>>[0]>,
-        'edit' | 'cell' | 'emptyText' | 'editIcon' | 'ui'
+        'edit' | 'cell' | 'emptyText' | 'editIcon' | 'layout' | 'errorPlacement' | 'ui'
       >
     >
   >,
@@ -258,7 +258,16 @@ export type EditingDeclarationContracts = [
       Docs.VTableEditCellProps<Row>,
       Pick<
         PropInputs<Parameters<typeof Public.VTableEditCell<Row>>[0]>,
-        'edit' | 'cell' | 'emptyText' | 'editIcon' | 'ui'
+        'edit' | 'cell' | 'emptyText' | 'editIcon' | 'layout' | 'errorPlacement' | 'ui'
+      >
+    >
+  >,
+  Assert<
+    Equal<
+      Docs.VTableEditShellProps<Row>,
+      Pick<
+        PropInputs<Parameters<typeof Public.VTableEditShell<Row>>[0]>,
+        'cell' | 'original' | 'layout' | 'fill' | 'error' | 'errorPlacement' | 'ui'
       >
     >
   >,

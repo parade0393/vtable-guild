@@ -486,6 +486,12 @@ export const tableUiSlots = {
     'Content container of a cell that has entered editing.',
     ['editing', 'editable-columns'],
   ),
+  editSizer: slot(
+    'edit',
+    '稳定布局下不可见的展示内容副本，决定编辑单元格的尺寸。',
+    'Hidden copy of the display content that sizes an editing cell in stable layout.',
+    ['editing', 'editable-columns'],
+  ),
   editControl: slot(
     'edit',
     '宿主控件的宽度和错误轮廓。',

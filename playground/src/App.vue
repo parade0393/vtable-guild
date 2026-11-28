@@ -28,6 +28,7 @@ const navGroups = [
       { to: '/selection', label: '选择' },
       { to: '/sort', label: '排序' },
       { to: '/header-alignment', label: '表头标题与图标对齐' },
+      { to: '/edit-layout', label: '编辑态布局稳定性' },
       { to: '/pagination', label: '分页' },
       { to: '/column-settings', label: '列设置' },
       { to: '/toolbar', label: '工具栏' },

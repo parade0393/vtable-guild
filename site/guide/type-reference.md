@@ -346,7 +346,7 @@ const handleChange: NonNullable<VTableEventProps<UserRow>['onChange']> = (
 
 ### TableBuiltinControlValueType
 
-`createAntdvTableControls` 和 `createElementPlusTableControls` 注册的全部 10 种内置控件键；查询 schema 与列编辑配置共用。详细配置、注册方式和回退行为见 [Schema 查询控件类型](/guide/schema-query#control-value-types)。
+`createAntdvTableControls` 和 `createElementPlusTableControls` 注册的全部 11 种内置控件键；查询 schema 与列编辑配置共用。详细配置、注册方式和回退行为见 [Schema 查询控件类型](/guide/schema-query#control-value-types)。
 
 <<< @/.vitepress/type-declarations/features.ts#TableBuiltinControlValueType
 
@@ -372,7 +372,7 @@ const handleChange: NonNullable<VTableEventProps<UserRow>['onChange']> = (
 
 ### useTableEditable
 
-`UseTableEditableOptions<TRecord>` 继承行编辑配置，转换由列的 `convertValue / transform` 提供。返回值继承 `useTableEdit` 的全部状态和方法，并增加 `getCell` 与 `renderEditor`。以下声明也列出 `TableEditableCellContext` 的行信息；宿主控件上下文与注册表声明见上方的 [VTableQuery](#vtablequery)。`VTableEditCellProps` 是说明组件入参的文档辅助接口。使用方法见 [列级编辑 API](/guide/editable-columns#api)。
+`UseTableEditableOptions<TRecord>` 继承行编辑配置，转换由列的 `convertValue / transform` 提供。返回值继承 `useTableEdit` 的全部状态和方法，并增加 `getCell` 与 `renderEditor`。以下声明也列出 `TableEditableCellContext` 的行信息；宿主控件上下文与注册表声明见上方的 [VTableQuery](#vtablequery)。`VTableEditCellProps`、`VTableEditShellProps` 是说明组件入参的文档辅助接口。使用方法见 [列级编辑 API](/guide/editable-columns#api)。
 
 <<< @/.vitepress/type-declarations/features.ts#ColumnEditableProtocol
 

@@ -1,14 +1,18 @@
 import { computed, h, shallowRef, toValue } from 'vue'
+import type { VNodeChild } from 'vue'
 import type { ColumnType, ColumnsType, CustomRenderContext, Key } from '../types/column'
 import type {
   TableColumnEditor,
   TableEditableActiveCell,
   TableEditableFieldContext,
+  TableEditErrorPlacement,
+  TableEditLayout,
   TableEditTrigger,
   UseTableEditableOptions,
   UseTableEditableReturn,
 } from '../types/editable'
 import type { TableEditContext, TableEditDraftContext } from '../types/editing'
+import type { TableBodyCellSlotProps } from '../types/table'
 import type { TableControlCellCommitReason } from '../types/controls'
 import { createTableEdit } from './useTableEdit'
 import { createRecordCloner } from '../utils/snapshot'
@@ -17,6 +21,8 @@ import { equalClonedDrafts } from '../utils/draftEqual'
 import { getField, setField } from '../utils/fieldPath'
 import TableEditableCell from '../components/TableEditableCell'
 import { valueEnumEntries } from '../utils/valueEnum'
+
+type DisplayCell = TableBodyCellSlotProps<Record<string, unknown>>
 
 interface ActiveCellSession<T extends object> {
   key: Key
@@ -62,6 +68,8 @@ export function useTableEditable<T extends object>(
   options: UseTableEditableOptions<T>,
 ): UseTableEditableReturn<T> {
   const trigger: TableEditTrigger = options.trigger ?? 'manual'
+  const layout: TableEditLayout = options.layout ?? 'stable'
+  const errorPlacement: TableEditErrorPlacement = options.errorPlacement ?? 'inline'
   const showRowError = options.showRowError !== false
   const clone = createRecordCloner(options.clone)
   const sameDraft = options.isDraftEqual ?? (options.clone ? equalClonedDrafts : stateEqual)
@@ -125,7 +133,7 @@ export function useTableEditable<T extends object>(
     return options.validate?.(draft, state)
   }
 
-  const { getDraftRevision, ...edit } = createTableEdit<T>({
+  const { getDraftRevision, peekOriginal, ...edit } = createTableEdit<T>({
     ...options,
     toDraft: (record, state) => convert(record, state, false),
     toValue: (record, state) => convert(record, state, true),
@@ -489,6 +497,27 @@ export function useTableEditable<T extends object>(
     }
   }
 
+  /**
+   * The cell as it was displayed before editing. Drafts are merged into `records`, so the
+   * cell passed to bodyCell follows every keystroke and cannot size the hidden layer.
+   */
+  function displayCell(cell: Pick<CustomRenderContext<T>, 'record' | 'column' | 'index'>) {
+    const key = keyOf(cell.record)
+    const session = sessions.value.get(key)
+    // A cell opened on a row that was already being edited displayed the draft of that moment.
+    const record =
+      session && !session.ownsDraft
+        ? session.baselineDraft
+        : (peekOriginal(key) ?? session?.baselineDraft)
+    if (!record || cell.column.dataIndex === undefined) return undefined
+    return {
+      text: getField(record, cell.column.dataIndex),
+      record,
+      index: cell.index,
+      column: cell.column,
+    }
+  }
+
   function save(key: Key) {
     const session = sessions.value.get(key)
     const promise = edit.save(key)
@@ -550,6 +579,8 @@ export function useTableEditable<T extends object>(
     cancelAll,
     reset,
     trigger,
+    layout,
+    errorPlacement,
     activeCells,
     canEditCell,
     startCell,
@@ -557,15 +588,25 @@ export function useTableEditable<T extends object>(
     cancelCell,
     ui: options.ui,
     getCell,
-    renderEditor(cell, ui) {
+    renderEditor(cell, ui, renderOptions) {
       const field = getCell(cell)
-      return field
-        ? h(TableEditableCell, {
-            context: field,
-            controls: toValue(options.controls),
-            ui: ui ? { ...options.ui, ...ui } : options.ui,
-          })
-        : undefined
+      if (!field) return undefined
+      const stable = (renderOptions?.layout ?? layout) === 'stable'
+      return h(TableEditableCell, {
+        context: field,
+        controls: toValue(options.controls),
+        ui: ui ? { ...options.ui, ...ui } : options.ui,
+        layout: stable ? 'stable' : 'flow',
+        errorPlacement: renderOptions?.errorPlacement ?? errorPlacement,
+        ...(stable
+          ? {
+              displayCell: displayCell(cell) as DisplayCell | undefined,
+              sizer: renderOptions?.sizer as ((cell: DisplayCell) => VNodeChild) | undefined,
+              // A cell trigger copy already has the height of the display state.
+              strut: trigger === 'manual',
+            }
+          : {}),
+      })
     },
   }
 }

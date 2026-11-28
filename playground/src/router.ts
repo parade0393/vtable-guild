@@ -64,6 +64,11 @@ export const router = createRouter({
       component: () => import('./pages/HeaderAlignmentPage.vue'),
     },
     {
+      path: '/edit-layout',
+      name: 'edit-layout',
+      component: () => import('./pages/EditLayoutPage.vue'),
+    },
+    {
       path: '/drag-sort',
       name: 'drag-sort',
       component: () => import('./pages/DragSortPage.vue'),
