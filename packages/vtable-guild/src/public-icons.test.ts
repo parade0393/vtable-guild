@@ -8,6 +8,7 @@ import {
   FullscreenExitOutlinedIcon,
   CheckCircleFilledIcon,
   CloseCircleFilledIcon,
+  EditOutlinedIcon,
 } from './index'
 
 // 直接消费聚合入口，防止内部 icons 已实现、唯一发布包却漏导出。
@@ -19,6 +20,7 @@ const icons = [
   ['FullscreenExitOutlinedIcon', FullscreenExitOutlinedIcon],
   ['CheckCircleFilledIcon', CheckCircleFilledIcon],
   ['CloseCircleFilledIcon', CloseCircleFilledIcon],
+  ['EditOutlinedIcon', EditOutlinedIcon],
 ] as const
 
 describe.each(icons)('public %s', (_name, Icon) => {

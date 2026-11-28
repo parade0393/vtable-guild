@@ -96,8 +96,6 @@ watch(
   { flush: 'sync' },
 )
 
-const stable = computed(() => (props.layout ?? props.edit.layout ?? 'stable') === 'stable')
-
 function displayOf(cell: TableBodyCellSlotProps<TRecord>) {
   const emptyText = props.emptyText ?? tableContext.columnEmptyText?.value
   const value = resolveCellDisplay(cell, {
@@ -112,6 +110,9 @@ function displayOf(cell: TableBodyCellSlotProps<TRecord>) {
 }
 
 const display = computed(() => displayOf(props.cell))
+const editorHostClass = computed(() =>
+  tableContext.vtgClass ? tableContext.vtgClass('min-w-0 flex-1') : undefined,
+)
 
 const Display = () => renderCellDisplay(display.value, tableContext.subThemeSlots ?? themeSlots)
 
@@ -200,12 +201,7 @@ const Render = () =>
   <template v-if="!cellMode">
     <Render />
   </template>
-  <div
-    v-else-if="activeField"
-    ref="editorHostRef"
-    :class="themeSlots.editCell()"
-    :data-vtg-edit-layout="stable ? 'stable' : undefined"
-  >
+  <div v-else-if="activeField" ref="editorHostRef" :class="editorHostClass">
     <Render />
     <Button
       v-if="activeField.cellEdit && activeField.disabled && edit.canEditCell?.(cell) === false"

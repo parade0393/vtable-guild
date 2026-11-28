@@ -39,6 +39,7 @@ export default defineComponent({
       computed(() => resolveTableThemePreset(vtg?.themePreset ?? 'antdv')),
       props,
     )
+    const rootRef = shallowRef<HTMLElement | null>(null)
     const hovered = shallowRef(false)
     const focused = shallowRef(false)
 
@@ -82,13 +83,17 @@ export default defineComponent({
       const error = props.error || undefined
       return (
         <div
+          ref={rootRef}
           class={slots.editCell()}
           data-vtg-edit-layout={stable ? 'stable' : undefined}
           onMouseenter={() => (hovered.value = true)}
           onMouseleave={() => (hovered.value = false)}
           onFocusin={() => (focused.value = true)}
           onFocusout={(event: FocusEvent) => {
-            focused.value = false
+            const related = event.relatedTarget as Node | null
+            if (!related || !rootRef.value?.contains(related)) {
+              focused.value = false
+            }
             props.onFocusout?.(event)
           }}
         >

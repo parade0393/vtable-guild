@@ -65,7 +65,7 @@ When you use `useTableEdit` directly and write the controls in `bodyCell` yourse
 When the control is a multi-line textarea, add `fill` to `VTableEditShell`: the box is stretched to the height of the cell, which suits columns whose text wraps.
 
 - The default slot holds the control. It is stretched to the column width, so it needs no width of its own.
-- The placeholder content follows the column's display rules by default (`valueType`, `valueEnum`, `customRender` and so on). If the display state is custom content, provide the same content through the `display` slot; it receives the cell context as it was before editing.
+- The placeholder content follows the column's display rules by default (`valueType`, `valueEnum`, `columnEmptyText`, and so on). If the display state uses `customRender` or other custom content, provide the same content through the `display` slot; it receives the cell context as it was before editing.
 - When the table's `dataSource` contains drafts, as `edit.records` does, pass `original` so the placeholder does not change while the user types.
 - `error` comes from your code, and `errorPlacement` means the same as in `useTableEditable`.
 

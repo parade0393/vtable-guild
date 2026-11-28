@@ -157,10 +157,18 @@ describe.each(['antdv', 'element-plus'] as const)('%s edit cell layout', (preset
     edit.add()
     await nextTick()
     const added = wrapper.findAll('tbody tr').at(-1)!
-    for (const root of added.findAll('div[data-vtg-edit-layout="stable"]:has(> div > input)')) {
-      expect(root.get(SIZER).text()).toBe('')
-      expect(root.find(STRUT).exists()).toBe(true)
-    }
+    const cell = added.findAll('td')[0]
+    await cell.get('button').trigger('click')
+    await flushPromises()
+    const roots = added.findAll('div[data-vtg-edit-layout="stable"]:has(> div > input)')
+    expect(roots).toHaveLength(1)
+    const sizer = roots[0].get(SIZER)
+    expect(sizer.text()).toBe('')
+    expect(sizer.classes()).toContain('basis-full')
+    expect(sizer.findAll('svg')).toHaveLength(1)
+    // Click mode keeps the trigger copy as its hidden layer and does not wrap editCell twice.
+    expect(roots[0].find(STRUT).exists()).toBe(false)
+    expect(cell.findAll('[data-vtg-edit-layout="stable"]')).toHaveLength(2)
   })
 
   it('stretches a control registered with fill to the height of its cell', async () => {
@@ -317,6 +325,53 @@ describe.each(['antdv', 'element-plus'] as const)('%s edit cell layout', (preset
     await root.trigger('mouseleave')
     await flushPromises()
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  it('keeps the error tooltip open when focus moves between controls inside the cell', async () => {
+    const { wrapper, edit, source } = setup(preset, {
+      errorPlacement: 'tooltip',
+      controls: {
+        text: (field) =>
+          h('div', [
+            h('input', {
+              value: field.value,
+              onInput: (event: Event) => field.onChange((event.target as HTMLInputElement).value),
+            }),
+            h('button', { type: 'button', class: 'inner-clear' }, 'Clear'),
+          ]),
+      },
+    })
+    edit.start(source.value[0])
+    await nextTick()
+    const cell = wrapper.findAll('tbody td')[0]
+    const input = cell.get('input').element
+    const clear = cell.get('button.inner-clear').element
+    input.focus()
+    await cell.get('input').setValue('')
+    await edit.save(1)
+    await flushPromises()
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Required')
+
+    // Moving focus inside the same cell keeps the tooltip open.
+    await cell.get('input').trigger('focusout', { relatedTarget: clear })
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Required')
+
+    // Leaving the cell closes the tooltip.
+    await cell.get('button.inner-clear').trigger('focusout', { relatedTarget: document.body })
+    await flushPromises()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  it('applies ui.editCell only once in click-to-edit mode', async () => {
+    const { wrapper } = setup(preset, {
+      trigger: 'click',
+      ui: { editCell: 'custom-edit-cell' },
+    })
+    const cell = wrapper.findAll('tbody td')[0]
+    await cell.get('button').trigger('click')
+    await flushPromises()
+    expect(cell.findAll('.custom-edit-cell')).toHaveLength(1)
   })
 
   it('wraps a hand-written control in the edit shell', async () => {

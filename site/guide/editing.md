@@ -64,7 +64,7 @@ const edit = useTableEdit<Member>({
 控件是多行文本框时，给 `VTableEditShell` 加上 `fill`，文本框会撑满单元格的高度，适合文本换行显示的列。
 
 - 默认插槽放控件。控件会被拉伸到列宽，不需要自己设置宽度。
-- 占位内容默认按列的展示规则渲染（`valueType`、`valueEnum`、`customRender` 等）。展示态是自定义内容时，通过 `display` 插槽提供同样的内容，插槽参数是编辑前的单元格上下文。
+- 占位内容默认按列的展示规则渲染（`valueType`、`valueEnum`、`columnEmptyText` 等）。展示态由 `customRender` 或其他自定义内容渲染时，通过 `display` 插槽提供同样的内容，插槽参数是编辑前的单元格上下文。
 - 表格的 `dataSource` 是 `edit.records` 这类包含草稿的数据时，传入 `original`，占位内容才不会随输入变化。
 - `error` 由业务传入，`errorPlacement` 的含义与 `useTableEditable` 相同。
 
