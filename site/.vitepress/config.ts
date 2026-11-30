@@ -11,6 +11,7 @@ const siteRoot = process.cwd()
 // 导航 / 侧边栏与 locale 相关，分别挂在各 locale 的 themeConfig 下；
 // sitemap/head/构建选项与 locale 无关，留在顶层。
 const ignoreDeadLinks = [/^\/play\//, /^\/perf\//]
+const legacyDocsUrl = 'https://parade0393.github.io/vtable-guild/v2/'
 
 const zhTheme = {
   nav: [
@@ -20,6 +21,13 @@ const zhTheme = {
     { text: 'API', link: '/guide/api-reference' },
     { text: 'Playground', link: '/play/', target: '_blank' },
     { text: '性能对照', link: '/perf/', target: '_blank' },
+    {
+      text: '3.x',
+      items: [
+        { text: '3.x 文档', link: '/' },
+        { text: '2.x 文档', link: legacyDocsUrl, target: '_self', noIcon: true },
+      ],
+    },
   ],
   sidebar: {
     '/guide/': [
@@ -31,6 +39,7 @@ const zhTheme = {
           { text: '快速开始', link: '/guide/getting-started' },
           { text: '安装与使用', link: '/guide/installation' },
           { text: '从 ant-design-vue 迁移', link: '/guide/migration-from-antd' },
+          { text: '从 2.x 升级到 3.x', link: '/guide/migration-v2-to-v3' },
           { text: '包导入与样式', link: '/guide/package-consumption' },
         ],
       },
@@ -112,6 +121,13 @@ const enTheme = {
     { text: 'API', link: '/en/guide/api-reference' },
     { text: 'Playground', link: '/play/', target: '_blank' },
     { text: 'Benchmarks', link: '/perf/', target: '_blank' },
+    {
+      text: '3.x',
+      items: [
+        { text: '3.x documentation', link: '/en/' },
+        { text: '2.x documentation', link: `${legacyDocsUrl}en/`, target: '_self', noIcon: true },
+      ],
+    },
     { text: '中文', link: '/', rel: 'alternate' },
   ],
   sidebar: {
@@ -124,6 +140,7 @@ const enTheme = {
           { text: 'Getting started', link: '/en/guide/getting-started' },
           { text: 'Installation and usage', link: '/en/guide/installation' },
           { text: 'Migrating from ant-design-vue', link: '/en/guide/migration-from-antd' },
+          { text: 'Upgrade from 2.x to 3.x', link: '/en/guide/migration-v2-to-v3' },
           { text: 'Package imports and styles', link: '/en/guide/package-consumption' },
         ],
       },

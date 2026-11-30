@@ -1,23 +1,14 @@
 name: Deploy Site
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - 'site/**'
-      - 'play/**'
-      - 'perf/**'
-      - 'packages/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - '.github/workflows/deploy-site.yml'
+  workflow_run:
+    workflows: ['Release']
+    types: [completed]
+    branches: [master, release/2.x]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: 'pages'
@@ -25,52 +16,113 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.version.outputs.published }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that this 3.x version is live on npm
+        id: version
+        run: |
+          version=$(node -p "require('./packages/vtable-guild/package.json').version")
+          if [[ ! "$version" =~ ^3\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Waiting for a stable 3.x version, found $version."
+            exit 0
+          fi
+          latest=
+          for delay in 0 5 10; do
+            sleep "$delay"
+            if published=$(npm view @vtable-guild/vtable-guild@latest version --prefer-online --registry https://registry.npmjs.org); then
+              latest=$published
+              if [[ "$latest" == "$version" ]]; then
+                break
+              fi
+            fi
+          done
+          if [[ -z "$latest" ]]; then
+            echo "Unable to read the latest version from npm."
+            exit 1
+          fi
+          if [[ "$latest" != "$version" ]]; then
+            echo "Waiting for $version to become latest on npm, found $latest."
+            exit 0
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Setup pnpm
+        if: steps.version.outputs.published == 'true'
         uses: pnpm/action-setup@v4
         with:
           version: 10.28.2
 
       - name: Setup Node.js
+        if: steps.version.outputs.published == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install dependencies
+        if: steps.version.outputs.published == 'true'
         run: pnpm install --frozen-lockfile
 
       # turbo 会按依赖图依次构建：packages → site（文档站现在真的 import 工作区包）→ play/perf
       - name: Build packages, site and playground
+        if: steps.version.outputs.published == 'true'
         run: pnpm build
 
-      # Playground 与性能对照页都是独立的 Vite 应用，分别挂在文档站 base 下的
-      # /play/ 与 /perf/，和文档站共用同一个 Pages artifact
-      - name: Assemble playground and perf into site output
+      - name: Checkout the 2.x maintenance branch
+        if: steps.version.outputs.published == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/release/2.x
+          path: legacy-v2
+          persist-credentials: false
+
+      - name: Build the 2.x site and demos from their own workspace
+        if: steps.version.outputs.published == 'true'
+        working-directory: legacy-v2
         run: |
-          rm -rf site/.vitepress/dist/play
-          cp -r play/dist site/.vitepress/dist/play
-          rm -rf site/.vitepress/dist/perf
-          cp -r perf/dist site/.vitepress/dist/perf
+          pnpm install --frozen-lockfile
+          pnpm run build --filter=@vtable-guild/site --filter=@vtable-guild/play --filter=@vtable-guild/perf
+
+      - name: Assemble 3.x and 2.x in one Pages artifact
+        if: steps.version.outputs.published == 'true'
+        run: |
+          site_dist=site/.vitepress/dist
+          rm -rf "$site_dist/play" "$site_dist/perf" "$site_dist/v2"
+          cp -r play/dist "$site_dist/play"
+          cp -r perf/dist "$site_dist/perf"
+          cp -r "legacy-v2/$site_dist" "$site_dist/v2"
+          cp -r legacy-v2/play/dist "$site_dist/v2/play"
+          cp -r legacy-v2/perf/dist "$site_dist/v2/perf"
 
       - name: Upload artifact
+        if: steps.version.outputs.published == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site/.vitepress/dist
 
   deploy:
+    if: needs.build.outputs.published == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
     name: Deploy
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

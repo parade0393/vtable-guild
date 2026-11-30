@@ -7,6 +7,7 @@
 - [版本策略](#版本策略)
 - [日常开发流程](#日常开发流程)
 - [CI 自动发布流程](#ci-自动发布流程)
+- [维护 2.x](#维护-2x)
 - [首次发布](#首次发布)
 - [手动发布（回退方案）](#手动发布回退方案)
 - [npm Trusted Publisher 配置](#npm-trusted-publisher-配置)
@@ -17,6 +18,13 @@
 ## 版本策略
 
 对外只发布一个包：`@vtable-guild/vtable-guild`。内部源码模块继续保留，但不再作为公开 npm 包发布。
+
+| 分支          | 版本与维护范围                 | npm dist-tag |
+| ------------- | ------------------------------ | ------------ |
+| `master`      | 3.x 新功能与修复               | `latest`     |
+| `release/2.x` | 2.8.x 向后兼容的缺陷与安全修复 | `legacy-2`   |
+
+新用户默认安装 `latest`。现有项目可通过 `pnpm add @vtable-guild/vtable-guild@2` 继续使用 2.x。
 
 版本语义遵循 [Semantic Versioning](https://semver.org/):
 
@@ -80,7 +88,7 @@ git push origin master
 ## CI 自动发布流程
 
 ```
-push to master
+push to master or release/2.x
     │
     ▼
 .github/workflows/ci.yml
@@ -106,13 +114,29 @@ push to master
 
 **关键点：**
 
-- Release workflow 通过 `workflow_run` 事件触发，**必须等 CI 全部通过才会运行**，不会在 lint/test 失败时发布
+- Release workflow 只处理 `master` 和 `release/2.x` 的同仓库 push CI 成功事件
 - 每次触发后，changesets/action 会做二选一：
-  - 存在 changeset 文件 → **打开/更新 Release PR**（不发布）
+  - 存在待消费的 changeset → **打开或更新对应分支的 Release PR**
   - Release PR 被合并 → **执行发布**（消费 changeset，推送到 npm）
 - 发布通过 npm Trusted Publisher 的 OIDC 认证完成，不需要 `NPM_TOKEN`
 - Trusted Publisher 会自动生成 npm provenance 供应链签名
 - 开发者唯一需要做的就是：**合并 Release PR**
+
+---
+
+## 维护 2.x
+
+1. 在 `release/2.x` 上创建缺陷修复 PR。两条分支都有的问题，可以在 3.x 修复后回移兼容部分。
+2. 为影响 npm 包的修复创建 `patch` changeset。修改 2.x 说明或在线示例时，在同一分支更新 `site/`。
+3. 合并修复 PR 后，检查自动创建的 Release PR 目标为 `release/2.x`，版本为 `2.8.x`。通过 CI 后合并 Release PR。
+
+2.x 补丁发布到 `legacy-2`。如果首次切换 3.x 时要让现有 2.8.1 立即可通过该标签安装，由有 npm 包权限的维护者为已发布版本添加标签：
+
+```bash
+npm dist-tag add @vtable-guild/vtable-guild@2.8.1 legacy-2
+```
+
+官网首页默认展示 3.x 文档，2.x 文档通过导航切换，也可直接访问 `/vtable-guild/v2/`。
 
 ---
 
@@ -153,6 +177,8 @@ npm login
 # 发布所有包（lint + type-check + test + build + publish）
 pnpm release
 ```
+
+在目标版本所属的分支执行。脚本会按包版本选择 npm dist-tag。
 
 > `pnpm release` 脚本定义在根 `package.json`：
 >

@@ -273,6 +273,7 @@ const columns = [
 ## 文档
 
 - [快速开始](https://parade0393.github.io/vtable-guild/guide/getting-started) · [从 ant-design-vue 迁移](https://parade0393.github.io/vtable-guild/guide/migration-from-antd)
+- [从 2.x 升级到 3.x](https://parade0393.github.io/vtable-guild/guide/migration-v2-to-v3) · [2.x 文档](https://parade0393.github.io/vtable-guild/v2/)
 - [功能对比总览](https://parade0393.github.io/vtable-guild/comparison/) · [为什么这样设计](https://parade0393.github.io/vtable-guild/guide/architecture)
 - [三层主题覆盖](https://parade0393.github.io/vtable-guild/guide/theme-overrides) · [CSS 变量参考](https://parade0393.github.io/vtable-guild/guide/theme-tokens) · [ui Slot 参考](https://parade0393.github.io/vtable-guild/guide/ui-slots-reference)
 - [虚拟滚动](https://parade0393.github.io/vtable-guild/guide/virtualization) · [编辑](https://parade0393.github.io/vtable-guild/guide/editing) · [自定义行与插槽](https://parade0393.github.io/vtable-guild/guide/api-wiring-and-slots)

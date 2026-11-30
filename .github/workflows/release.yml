@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows: ['CI']
     types: [completed]
-    branches: [master]
+    branches: [master, release/2.x]
 
 concurrency:
   group: release-${{ github.event.workflow_run.head_branch }}
@@ -12,8 +12,13 @@ concurrency:
 
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      RELEASE_BRANCH: ${{ github.event.workflow_run.head_branch }}
     permissions:
       contents: write
       pull-requests: write
@@ -48,6 +53,7 @@ jobs:
         id: changesets
         uses: changesets/action@v1
         with:
+          branch: ${{ env.RELEASE_BRANCH }}
           version: pnpm run version:packages
           publish: pnpm publish-packages
           commit: 'chore(release): version packages'
@@ -67,8 +73,12 @@ jobs:
 
             💬 升级后遇到问题或有其他想法？来[讨论区](https://github.com/parade0393/vtable-guild/discussions/44)；能复现的 bug 请[提 issue](https://github.com/parade0393/vtable-guild/issues/new/choose)。
         run: |
+          release_options=()
+          if [[ "$RELEASE_BRANCH" == 'release/2.x' ]]; then
+            release_options+=(--latest=false)
+          fi
           for tag in $(jq -r '.[] | "\(.name)@\(.version)"' <<< "$PUBLISHED_PACKAGES"); do
             notes=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
             printf '%s\n\n%s' "$notes" "$FEEDBACK" |
-              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file -
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file - "${release_options[@]}"
           done

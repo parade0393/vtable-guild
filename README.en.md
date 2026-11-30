@@ -263,6 +263,7 @@ Virtual scrolling itself works as advertised: in the same session, both 1k and 1
 ## Documentation
 
 - [Getting started](https://parade0393.github.io/vtable-guild/guide/getting-started) · [Migrating from ant-design-vue](https://parade0393.github.io/vtable-guild/guide/migration-from-antd)
+- [Upgrade from 2.x to 3.x](https://parade0393.github.io/vtable-guild/en/guide/migration-v2-to-v3) · [2.x documentation](https://parade0393.github.io/vtable-guild/v2/en/)
 - [Feature comparison](https://parade0393.github.io/vtable-guild/comparison/) · [Design rationale](https://parade0393.github.io/vtable-guild/guide/architecture)
 - [Three-layer theming](https://parade0393.github.io/vtable-guild/guide/theme-overrides) · [CSS variables](https://parade0393.github.io/vtable-guild/guide/theme-tokens) · [ui slot reference](https://parade0393.github.io/vtable-guild/guide/ui-slots-reference)
 - [Virtual scrolling](https://parade0393.github.io/vtable-guild/guide/virtualization) · [Editing](https://parade0393.github.io/vtable-guild/guide/editing) · [Custom rows and slots](https://parade0393.github.io/vtable-guild/guide/api-wiring-and-slots)
