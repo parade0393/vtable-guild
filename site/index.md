@@ -36,7 +36,7 @@ features:
 
 </Demo>
 
-想看更大的场景，去 [10 万行虚拟滚动](/guide/virtualization)；想改代码即时看效果，去 [Playground](/play/){target="\_blank" rel="noreferrer"}。
+想看更大的场景，去 [10 万行虚拟滚动](/guide/virtualization)；想改代码即时看效果，去 <a href="/vtable-guild/v2/play/" target="_blank" rel="noreferrer">Playground</a>。
 
 ## 适合谁
 

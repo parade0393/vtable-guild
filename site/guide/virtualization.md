@@ -163,7 +163,7 @@ dev 构建会在控制台给出原因：
 
 ## 自己量一遍
 
-不必相信这里的任何说法——[性能对照页](/perf/){target="\_blank" rel="noreferrer"}可以在你自己的机器上，把 vtable-guild、
+不必相信这里的任何说法——<a href="/vtable-guild/v2/perf/" target="_blank" rel="noreferrer">性能对照页</a>可以在你自己的机器上，把 vtable-guild、
 ant-design-vue Table、antdv-next、el-table-v2 与 vxe-table 放在**同一批数据、同一套列配置**
 下跑一遍（1k / 1 万 / 10 万行 × 6 / 50 / 200 列），给出渲染耗时、DOM 节点数与内存，
 并一键导出结果。采集方法与已知的不对等之处都写在页面上。
