@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createVTableGuild } from '@vtable-guild/core'
 import { useTableEditable } from '../composables/useTableEditable'
 import { createAntdvTableControls, createElementPlusTableControls } from '../controls'
@@ -265,10 +265,10 @@ describe.each(['antdv', 'element-plus'] as const)('%s editable cell bridge', (pr
               emit(preset === 'element-plus' ? 'update:modelValue' : 'update:value', next)
             },
             onKeydown: (event: KeyboardEvent) => {
-              emit('keydown', event)
               if (preset === 'antdv' && event.key === 'Enter') {
                 emit('pressEnter', event)
               }
+              emit('keydown', event)
             },
           })
       },
@@ -367,13 +367,13 @@ describe.each(['antdv', 'element-plus'] as const)('%s editable cell bridge', (pr
     expect(wrapper.get('[role="alert"]').text()).toBe('Duplicate name')
     expect(wrapper.find('input').exists()).toBe(true)
 
-    // Fix value and press Enter -> saves and restores focus to trigger.
+    // Suppress Enter's native action so it cannot click the trigger after focus is restored.
     failNextSave = false
     await wrapper.get('input').setValue('Updated')
-    await wrapper.get('input').trigger('keydown', { key: 'Enter' })
-    await nextTick()
-    await nextTick()
-    await nextTick()
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    wrapper.get('input').element.dispatchEvent(enter)
+    expect(enter.defaultPrevented).toBe(true)
+    await flushPromises()
     expect(wrapper.find('input').exists()).toBe(false)
     expect(source.value[0].name).toBe('Updated')
     expect(document.activeElement).toBe(wrapper.findAll('button[type="button"]')[0].element)

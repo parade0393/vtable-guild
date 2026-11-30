@@ -103,7 +103,11 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
     }
     return {
       onPressEnter: chainHandler(userProps.onPressEnter, (event: unknown) => {
-        if (event instanceof KeyboardEvent && event.isComposing) return
+        if (event instanceof KeyboardEvent) {
+          if (event.isComposing) return
+          // The same Enter must not activate the edit trigger after focus is restored.
+          event.preventDefault()
+        }
         cellEdit.commit('explicit')
       }),
       onKeydown: chainHandler(userProps.onKeydown, handleKeydown),
