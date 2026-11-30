@@ -21,7 +21,7 @@ description: 在 Vue 3 + Vite 项目中安装并初始化 vtable-guild，几分�
 组件本身不要求宿主项目安装 Tailwind CSS。先安装组件包：
 
 ```bash
-pnpm add @vtable-guild/vtable-guild
+pnpm add @vtable-guild/vtable-guild@2
 ```
 
 ## 配置样式入口

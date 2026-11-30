@@ -12,8 +12,8 @@ description: 了解 vtable-guild 的 llms.txt 与 llms-full.txt，以及如何�
       vtable-guild 的 API、边界和推荐用法，再开始生成代码。
     </p>
     <div class="llms-hero__actions">
-      <a class="llms-button llms-button--primary" href="/vtable-guild/llms.txt">打开 llms.txt</a>
-      <a class="llms-button" href="/vtable-guild/llms-full.txt">打开完整文档</a>
+      <a class="llms-button llms-button--primary" href="/vtable-guild/v2/llms.txt">打开 llms.txt</a>
+      <a class="llms-button" href="/vtable-guild/v2/llms-full.txt">打开完整文档</a>
     </div>
     <div class="llms-hero__meta">
       <span>自动生成</span>
@@ -30,13 +30,13 @@ description: 了解 vtable-guild 的 llms.txt 与 llms-full.txt，以及如何�
 它不是新的组件 API，也不会改变 `vtable-guild` 的运行时行为；它只是把已有文档整理成更适合机器读取的入口。
 
 <div class="llms-resource-grid">
-  <a class="llms-resource-card" href="/vtable-guild/llms.txt">
+  <a class="llms-resource-card" href="/vtable-guild/v2/llms.txt">
     <span class="llms-resource-card__eyebrow">INDEX / QUICK START</span>
     <strong>llms.txt</strong>
     <span>文档索引、页面描述和完整文档入口。适合先建立全局认识。</span>
     <span class="llms-resource-card__arrow">↗</span>
   </a>
-  <a class="llms-resource-card" href="/vtable-guild/llms-full.txt">
+  <a class="llms-resource-card" href="/vtable-guild/v2/llms-full.txt">
     <span class="llms-resource-card__eyebrow">FULL CONTEXT / REFERENCE</span>
     <strong>llms-full.txt</strong>
     <span>合并后的全部 Markdown 文档，包含 API、功能边界和使用示例。</span>
@@ -61,13 +61,13 @@ description: 了解 vtable-guild 的 llms.txt 与 llms-full.txt，以及如何�
 将下面的地址加入项目文档或远程资料：
 
 ```text
-https://parade0393.github.io/vtable-guild/llms.txt
+https://parade0393.github.io/vtable-guild/v2/llms.txt
 ```
 
 如果 AI 需要生成复杂的 `VTable` 配置，再让它读取：
 
 ```text
-https://parade0393.github.io/vtable-guild/llms-full.txt
+https://parade0393.github.io/vtable-guild/v2/llms-full.txt
 ```
 
 ### Codex
@@ -75,7 +75,7 @@ https://parade0393.github.io/vtable-guild/llms-full.txt
 在 Codex 的项目或任务上下文中加入下面的文档入口，让它在修改组件代码前先了解真实 API：
 
 ```text
-https://parade0393.github.io/vtable-guild/llms.txt
+https://parade0393.github.io/vtable-guild/v2/llms.txt
 ```
 
 需要完整 props、slots、类型和边界说明时，再补充 `llms-full.txt`。建议同时要求 Codex：
@@ -126,4 +126,4 @@ site/.vitepress/dist/llms-full.txt
 - [虚拟滚动](/guide/virtualization)
 - [树形表格](/guide/tree-table)
 - [标题、页脚与摘要行](/guide/title-footer-summary)
-- [完整 Agent API 参考](https://github.com/parade0393/vtable-guild/blob/master/docs/AGENT_API.md)
+- [完整 Agent API 参考](https://github.com/parade0393/vtable-guild/blob/release/2.x/docs/AGENT_API.md)

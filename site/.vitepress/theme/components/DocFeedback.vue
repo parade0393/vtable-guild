@@ -6,7 +6,7 @@ import { useData } from 'vitepress'
 // 标题和正文带上当前页，维护者不用再追问是哪一页的问题。
 const { page, lang } = useData()
 
-const SITE_URL = 'https://parade0393.github.io/vtable-guild'
+const SITE_URL = 'https://parade0393.github.io/vtable-guild/v2'
 const NEW_DISCUSSION_URL = 'https://github.com/parade0393/vtable-guild/discussions/new'
 
 const text = computed(() =>

@@ -30,7 +30,8 @@ import { takeDemoSourceFromUrl } from '@/utils/share'
 import { resolveStaleSelection, resolveVersion, toVersionSelection } from '@/utils/versionSelection'
 import { NEW_SFC, WELCOME_SFC } from '@/templates'
 
-const STORAGE_KEY = 'vtg-play-settings'
+const STORAGE_KEY = 'vtg-play-settings-v2'
+const fallbackVtgVersion = import.meta.env.VITE_VTG_VERSION ?? MIN_SUPPORTED_VTG_VERSION
 
 export interface UseVtgReplOptions {
   /**
@@ -94,7 +95,7 @@ export function useVtgRepl(options: UseVtgReplOptions = {}) {
   )
 
   const vtgVersion = computed(() =>
-    resolveVersion(vtgSelection.value, vtgVersions.value, MIN_SUPPORTED_VTG_VERSION),
+    resolveVersion(vtgSelection.value, vtgVersions.value, fallbackVtgVersion),
   )
   const effectiveVueVersion = computed(() =>
     resolveVersion(vueSelection.value, vueVersions.value, defaultVersion),
@@ -267,7 +268,8 @@ export function useVtgRepl(options: UseVtgReplOptions = {}) {
     // 请求期间被卸载、或被新一轮重拉取代：结果已经没有意义，别再往状态里写
     if (controller.signal.aborted) return
 
-    const vtgList = vtg.status === 'fulfilled' ? vtg.value : null
+    const vtgList =
+      vtg.status === 'fulfilled' ? vtg.value.filter((version) => version.startsWith('2.')) : null
     const latestVtg = vtgList?.[0]
     if (vtgList && latestVtg) {
       vtgVersions.value = vtgList
@@ -277,7 +279,7 @@ export function useVtgRepl(options: UseVtgReplOptions = {}) {
       // 请求成功但过滤后为空：npm 上还没有任何带浏览器单文件产物的版本。
       // 和「网络拉不到」是两回事，不要混为一谈。
       versionError.value =
-        `npm 上还没有 >= ${MIN_SUPPORTED_VTG_VERSION} 的版本（浏览器单文件产物随该版本首次发布）。` +
+        `npm 上还没有 >= ${MIN_SUPPORTED_VTG_VERSION} 的 2.x 版本（浏览器单文件产物随该版本首次发布）。` +
         (import.meta.env.DEV ? '本地调试请把 CDN 切到「本地构建产物」。' : '')
     } else {
       versionError.value = '版本列表拉取失败，可尝试切换 CDN 源'

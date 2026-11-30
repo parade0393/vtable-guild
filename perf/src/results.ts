@@ -214,7 +214,7 @@ export function toMarkdown(
     lines.push('')
   }
 
-  lines.push('自行复现：https://parade0393.github.io/vtable-guild/perf/')
+  lines.push('自行复现：https://parade0393.github.io/vtable-guild/v2/perf/')
   lines.push('')
 
   return lines.join('\n')

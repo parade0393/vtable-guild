@@ -44,7 +44,7 @@ export const VERSION_LOAD_TIMEOUT = 3000
 export const VERSION_REQUEST_TIMEOUT = 10000
 
 export const REPO_URL = 'https://github.com/parade0393/vtable-guild'
-export const DOCS_URL = 'https://parade0393.github.io/vtable-guild/'
+export const DOCS_URL = 'https://parade0393.github.io/vtable-guild/v2/'
 
 export const THEME_PRESETS = [
   { value: 'antdv', label: 'ant-design-vue' },

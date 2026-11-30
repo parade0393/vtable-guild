@@ -6,6 +6,8 @@ import { expandCodeSnippets } from './utils/expandCodeSnippets'
 // 导航 / 侧边栏与 locale 相关，分别挂在各 locale 的 themeConfig 下；
 // sitemap/head/构建选项与 locale 无关，留在顶层。
 const ignoreDeadLinks = [/^\/play\//, /^\/perf\//]
+const docsBase = '/vtable-guild/v2/'
+const latestDocsUrl = 'https://parade0393.github.io/vtable-guild/'
 
 const zhTheme = {
   nav: [
@@ -15,6 +17,13 @@ const zhTheme = {
     { text: 'API', link: '/guide/api-reference' },
     { text: 'Playground', link: '/play/', target: '_blank' },
     { text: '性能对照', link: '/perf/', target: '_blank' },
+    {
+      text: '2.x',
+      items: [
+        { text: '3.x 文档', link: latestDocsUrl, target: '_self', noIcon: true },
+        { text: '2.x 文档', link: '/' },
+      ],
+    },
   ],
   sidebar: {
     '/guide/': [
@@ -98,6 +107,13 @@ const enTheme = {
     { text: 'API', link: '/en/guide/api-reference' },
     { text: 'Playground', link: '/play/', target: '_blank' },
     { text: 'Benchmarks', link: '/perf/', target: '_blank' },
+    {
+      text: '2.x',
+      items: [
+        { text: '3.x documentation', link: `${latestDocsUrl}en/`, target: '_self', noIcon: true },
+        { text: '2.x documentation', link: '/en/' },
+      ],
+    },
     { text: '中文', link: '/', rel: 'alternate' },
   ],
   sidebar: {
@@ -128,22 +144,22 @@ const enTheme = {
 }
 
 export default defineConfig({
-  base: '/vtable-guild/',
+  base: docsBase,
   cleanUrls: true,
   // /play/ 与 /perf/ 是独立构建的应用，部署时才拷进 .vitepress/dist，
   // 不在 VitePress 的页面图里，死链检查要跳过。
   ignoreDeadLinks,
   sitemap: {
     // VitePress 1.6 的 sitemap 生成不拼接 base（SitemapStream 会丢弃 hostname 里的路径），
-    // 用 transformItems 手动补 /vtable-guild/ 前缀，保证 URL 与实际部署路径一致。
-    hostname: 'https://parade0393.github.io/vtable-guild',
+    // 用 transformItems 手动补文档 base，保证 URL 与实际部署路径一致。
+    hostname: 'https://parade0393.github.io',
     transformItems: (items) =>
       items.map((item) => ({
         ...item,
-        url: `/vtable-guild/${item.url.replace(/^\//, '')}`,
+        url: `${docsBase}${item.url.replace(/^\//, '')}`,
         links: item.links?.map((link) => ({
           ...link,
-          url: `/vtable-guild/${link.url.replace(/^\//, '')}`,
+          url: `${docsBase}${link.url.replace(/^\//, '')}`,
         })),
       })),
   },
@@ -182,7 +198,7 @@ export default defineConfig({
     // 构建时把全部文档页的 markdown 原文汇总成两个 LLM 友好文件写进 outDir。
     const siteRoot = process.cwd()
     const outDir = siteConfig.outDir
-    const siteUrl = 'https://parade0393.github.io/vtable-guild'
+    const siteUrl = latestDocsUrl + 'v2'
     interface DocPage {
       url: string
       title: string

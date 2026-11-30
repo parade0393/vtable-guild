@@ -21,7 +21,7 @@ If you are already using ant-design-vue or element-plus, finish the initializati
 The component does not require Tailwind CSS in the host project. Install the package:
 
 ```bash
-pnpm add @vtable-guild/vtable-guild
+pnpm add @vtable-guild/vtable-guild@2
 ```
 
 ## Configure the style entry

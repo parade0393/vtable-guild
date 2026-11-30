@@ -9,7 +9,7 @@
 ## 安装
 
 ```bash
-pnpm add @vtable-guild/vtable-guild vue
+pnpm add @vtable-guild/vtable-guild@2 vue
 ```
 
 Tailwind CSS 不是必需依赖。使用 `tailwind3` 或 `tailwind4` 模式时，再安装对应版本的 Tailwind CSS。

@@ -9,6 +9,24 @@ const packageJsonPath = resolve(packageDir, 'package.json')
 const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
 const packageSpec = `${packageJson.name}@${packageJson.version}`
 const useShell = process.platform === 'win32'
+const releaseBranch = process.env.RELEASE_BRANCH
+
+// Stable maintenance releases use their own channel. Prereleases keep their version suffix tag.
+const prerelease = packageJson.version.split('-')[1]
+const stableDistTag = packageJson.version.startsWith('2.') ? 'legacy-2' : 'latest'
+const distTag = prerelease ? prerelease.split('.')[0] : stableDistTag
+
+if (releaseBranch === 'release/2.x' && !/^2\.8\.\d+$/.test(packageJson.version)) {
+  console.error(`Expected a stable 2.8.x version on ${releaseBranch}, got ${packageJson.version}`)
+  process.exit(1)
+}
+
+if (releaseBranch === 'master' && distTag === 'legacy-2') {
+  console.error(
+    `Publish stable 2.x releases from release/2.x, got ${packageJson.version} on master`,
+  )
+  process.exit(1)
+}
 
 function runGit(args) {
   return spawnSync('git', args, {
@@ -91,7 +109,7 @@ if (viewResult.status === 0) {
   }
 }
 
-const publishArgs = ['publish', packageDir, '--access', 'public', '--tag', 'latest']
+const publishArgs = ['publish', packageDir, '--access', 'public', '--tag', distTag]
 
 if (dryRun) {
   publishArgs.push('--dry-run')

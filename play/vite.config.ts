@@ -1,11 +1,14 @@
 import { fileURLToPath, URL } from 'node:url'
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize, resolve } from 'node:path'
 
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const PKG_ROOT = fileURLToPath(new URL('../packages/vtable-guild', import.meta.url))
+const { version } = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8')) as {
+  version: string
+}
 const LOCAL_PREFIX = '/local-pkg/'
 
 const MIME: Record<string, string> = {
@@ -56,7 +59,10 @@ function localPackagePlugin(): Plugin {
 // 独立 Playground 应用。部署时产物会被拷进 site/.vitepress/dist/play，
 // 因此 base 必须和文档站 base 下的 /play/ 子路径一致。
 export default defineConfig({
-  base: '/vtable-guild/play/',
+  base: '/vtable-guild/v2/play/',
+  define: {
+    'import.meta.env.VITE_VTG_VERSION': JSON.stringify(version),
+  },
   plugins: [vue(), localPackagePlugin()],
   resolve: {
     alias: {

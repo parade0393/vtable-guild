@@ -10,7 +10,7 @@
   "fixed": [],
   "linked": [],
   "access": "public",
-  "baseBranch": "master",
+  "baseBranch": "release/2.x",
   "updateInternalDependencies": "patch",
   "ignore": [
     "@vtable-guild/core",

@@ -842,9 +842,9 @@ function clearResults(): void {
     <footer class="perf-footer">
       <a href="https://github.com/parade0393/vtable-guild">GitHub</a>
       <span>·</span>
-      <a href="https://parade0393.github.io/vtable-guild/">文档</a>
+      <a href="https://parade0393.github.io/vtable-guild/v2/">文档</a>
       <span>·</span>
-      <a href="https://parade0393.github.io/vtable-guild/play/">Playground</a>
+      <a href="https://parade0393.github.io/vtable-guild/v2/play/">Playground</a>
     </footer>
   </main>
 </template>

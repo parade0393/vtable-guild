@@ -47,7 +47,7 @@ const libVersions = {
 // 独立的性能对照应用。部署时产物会被拷进 site/.vitepress/dist/perf，
 // 因此 base 必须和文档站 base 下的 /perf/ 子路径一致——写错就是白屏。
 export default defineConfig({
-  base: '/vtable-guild/perf/',
+  base: '/vtable-guild/v2/perf/',
   plugins: [vue()],
   resolve: {
     alias: {
