@@ -5,7 +5,8 @@ import type { TableEditErrorPlacement, TableEditLayout } from '../types/editable
 import type { TableFieldRenderers } from '../types/renderers'
 import type { TableBodyCellSlotProps } from '../types/table'
 import { TABLE_CONTEXT_KEY, type TableContext } from '../context'
-import { getEllipsisConfig, resolveCellDisplay } from '../utils/cell'
+import { getByDataIndex } from '../composables/useColumns'
+import { getEllipsisConfig, resolveCellDisplay, transformBodyCellText } from '../utils/cell'
 import { renderCellDisplay } from './renderCellDisplay'
 
 type DisplayCell = TableBodyCellSlotProps<Record<string, unknown>>
@@ -20,8 +21,9 @@ export default defineComponent({
     ui: Object as PropType<Record<string, string>>,
     /** 'flow' keeps the DOM of a control that sizes its own cell. */
     layout: { type: String as PropType<TableEditLayout>, default: 'flow' },
-    /** The cell as displayed before editing; absent for a new row. */
+    /** The live bodyCell slot context, when there is a display state to copy. */
     displayCell: Object as PropType<DisplayCell>,
+    original: Object as PropType<Record<string, unknown>>,
     sizer: Function as PropType<(cell: DisplayCell) => VNodeChild>,
     /** Reserve one line of text when the hidden layer may be empty; implied without displayCell. */
     strut: Boolean,
@@ -31,7 +33,7 @@ export default defineComponent({
     errorPlacement: { type: String as PropType<TableEditErrorPlacement>, default: 'inline' },
     onFocusout: Function as PropType<(event: FocusEvent) => void>,
   },
-  setup(props, { slots: content }) {
+  setup(props, { slots: content, expose }) {
     const vtg = inject(VTABLE_GUILD_INJECTION_KEY, null)
     const tableContext = inject(TABLE_CONTEXT_KEY, {} as TableContext)
     const { slots } = useTheme(
@@ -40,13 +42,27 @@ export default defineComponent({
       props,
     )
     const rootRef = shallowRef<HTMLElement | null>(null)
+    const controlRef = shallowRef<HTMLElement | null>(null)
     const hovered = shallowRef(false)
     const focused = shallowRef(false)
+    expose({ control: controlRef })
+
+    const displayCell = computed(() => {
+      const { displayCell: cell, original } = props
+      if (!cell || !original || original === cell.record) return cell
+      const { column, index } = cell
+      const transform = tableContext.transformCellText
+      if (column.dataIndex === undefined && !transform) return { ...cell, record: original }
+      return transformBodyCellText(
+        { text: getByDataIndex(original, column.dataIndex), record: original, column, index },
+        transform,
+      )
+    })
 
     // Hidden copy of the display state. It alone gives the cell its intrinsic size, so the
     // column keeps its width and the row its height while the control is mounted.
     function renderSizer() {
-      const cell = props.displayCell
+      const cell = displayCell.value
       // A new row has nothing to copy. The layer is still rendered, empty: the control is
       // pulled back by one full line, which only lands on the cell if this layer fills that line.
       const display = !cell
@@ -104,6 +120,7 @@ export default defineComponent({
             </span>
           ) : null}
           <div
+            ref={controlRef}
             class={slots.editControl()}
             data-invalid={error ? true : undefined}
             data-vtg-edit-layout={stable ? 'stable' : undefined}

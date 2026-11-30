@@ -417,7 +417,7 @@ export default defineComponent({
                           return (
                             <td
                               key={`__vtg_spacer_${slotIndex}`}
-                              style={{ width: `${slot.spacer}px`, padding: '0' }}
+                              style={{ width: `${slot.spacer}px`, padding: '0', border: '0' }}
                               aria-hidden="true"
                             />
                           )

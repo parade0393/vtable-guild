@@ -56,14 +56,14 @@ export const elementPlusTableTheme = {
     ].join(' '),
     groupedHeaderTd: 'border-r border-[color:var(--vtg-table-border-color)] last:border-r-0',
     th: [
-      'relative text-left font-semibold',
+      'box-border relative text-left font-semibold',
       'bg-[color:var(--vtg-table-header-bg)]',
       'text-[color:var(--vtg-table-header-color)]',
       'border-b border-[color:var(--vtg-table-border-color)]',
       // Element Plus: 无表头分割线
     ].join(' '),
     td: [
-      'group/cell align-middle',
+      'box-border group/cell align-middle',
       'bg-[color:var(--vtg-table-bg)]',
       'text-[color:var(--vtg-table-text-color)]',
       'border-b border-[color:var(--vtg-table-border-color)]',

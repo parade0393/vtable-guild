@@ -248,6 +248,8 @@ Saving first runs the column `validate`; once the field rules pass, it runs the 
 
 In click mode, `commitCell(key)` validates the active column and `save(key)` validates the whole row. If a blur commit is still validating, a concurrent `save(key)` checks the remaining columns before calling `onSave`. If the cell has already called `onSave`, the table accepts the confirmed record and its key. A failed whole-row check returns `undefined` to the row caller and exposes the validation error in `errors`.
 
+If you replace the reactive column configuration while editing, `commitCell(key)` looks up the latest validation rule by column key and field path. Removing the column or its `editor`, or binding the column to a different field, makes the commit cancel the cell edit. A row that was already being edited returns to the draft it had when the cell opened.
+
 `getCell(context)` returns the complete control context and supports custom controls and slots. To register an application type, just return a VNode:
 
 ```ts

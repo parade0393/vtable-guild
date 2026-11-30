@@ -103,6 +103,24 @@ describe.each([false, true])('host control adapter, element=%s', (element) => {
     ).toBeUndefined()
   })
 
+  it('keeps only an uncontrolled Ant date range open while its external blur is pending', () => {
+    const cellEdit = {
+      autoOpen: true,
+      closingPopup: true,
+      commit: vi.fn(),
+      cancel: vi.fn(),
+      setPopupOpen: vi.fn(),
+    }
+    const render = (fieldProps: Record<string, unknown>) =>
+      (controls.dateRange(context({ mode: 'edit', fieldProps, cellEdit })) as VNode).props!
+    expect(render({ open: undefined }).open).toBe(element ? undefined : true)
+    expect(render({ open: false }).open).toBe(false)
+    expect(render({ open: true }).open).toBe(true)
+    expect(render({ defaultOpen: false }).defaultOpen).toBe(false)
+    cellEdit.closingPopup = false
+    expect(render({ defaultOpen: false }).open).toBeUndefined()
+  })
+
   it('anchors native select and date popups inside LightFilter', () => {
     const panel = document.createElement('div')
     const getPopupContainer = () => panel

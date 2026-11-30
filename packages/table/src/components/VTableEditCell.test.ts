@@ -79,6 +79,34 @@ describe.each(['antdv', 'element-plus'] as const)('%s click-to-edit display', (p
     expect(business).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['stable', 'flow'] as const)(
+    'focuses the editor when the display slot contains an input in %s layout',
+    async (layout) => {
+      const column: ColumnType<Row> = { dataIndex: 'value', editor: {} }
+      const edit = useTableEditable<Row>({
+        rowKey: 'id',
+        columns: [column],
+        trigger: 'click',
+        layout,
+        controls: { text: () => h('input', { 'aria-label': 'Editor' }) },
+      })
+      const wrapper = mount(VTableEditCell<Row>, {
+        attachTo: document.body,
+        props: { edit, cell: { record: row, column, index: 0, text: row.value } },
+        slots: { default: () => h('input', { readonly: true, value: row.value }) },
+        global: { plugins: [createVTableGuild({ themePreset: preset })] },
+      })
+      wrappers.push(wrapper)
+
+      await wrapper.get('button').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[aria-hidden="true"] input[readonly]').exists()).toBe(
+        layout === 'stable',
+      )
+      expect(document.activeElement).toBe(wrapper.get('input[aria-label="Editor"]').element)
+    },
+  )
+
   it('applies local ui to the control and its validation message', async () => {
     const column: ColumnType<Row> = {
       dataIndex: 'value',

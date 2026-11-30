@@ -4,6 +4,7 @@ import type {
   ColumnType,
   RenderedCell,
   TableBodyCellSlotProps,
+  TransformCellText,
 } from '../types'
 import { ensureValidVNode } from './vnode'
 import { resolveValueEnum } from './valueEnum'
@@ -140,6 +141,13 @@ export function resolveCellDisplay<TRecord extends object>(
   }
 }
 
+export function transformBodyCellText<TRecord extends object>(
+  cell: TableBodyCellSlotProps<TRecord>,
+  transform?: TransformCellText<TRecord>,
+): TableBodyCellSlotProps<TRecord> {
+  return transform ? { ...cell, text: transform(cell) } : cell
+}
+
 export function resolveBodyCell<TRecord extends Record<string, unknown>>(
   options: CellDisplayOptions<TRecord> & {
     text: unknown
@@ -147,24 +155,12 @@ export function resolveBodyCell<TRecord extends Record<string, unknown>>(
     rowIndex: number
     column: ColumnType<TRecord>
     bodyCell?: ((props: TableBodyCellSlotProps<TRecord>) => VNodeChild) | undefined
-    transformCellText?:
-      | ((options: {
-          text: unknown
-          column: ColumnType<TRecord>
-          record: TRecord
-          index: number
-        }) => unknown)
-      | undefined
+    transformCellText?: TransformCellText<TRecord>
   },
 ): ResolvedBodyCell {
   const { text, record, rowIndex, column, bodyCell, transformCellText } = options
   const customCellProps = column.customCell?.(record, rowIndex, column)
-  const cell = {
-    text: transformCellText ? transformCellText({ text, column, record, index: rowIndex }) : text,
-    record,
-    index: rowIndex,
-    column,
-  }
+  const cell = transformBodyCellText({ text, record, index: rowIndex, column }, transformCellText)
 
   let custom: { content: VNodeChild } | undefined
   let renderCellProps: CellAdditionalProps | undefined

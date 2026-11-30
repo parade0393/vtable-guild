@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { createVTableGuild } from '@vtable-guild/core'
 import { useTableEditable } from '../composables/useTableEditable'
 import { createAntdvTableControls, createElementPlusTableControls } from '../controls'
@@ -169,7 +169,7 @@ describe.each(['antdv', 'element-plus'] as const)('%s editable cell bridge', (pr
       await nextTick()
       expect(opens).toEqual([true])
       expect(document.activeElement).toBe(wrapper.get('input').element)
-      if (!multiple) wrapper.getComponent(HostSelect).vm.$emit(visibleEvent, false)
+      wrapper.getComponent(HostSelect).vm.$emit(visibleEvent, false)
       remount.value++
       await nextTick()
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -201,12 +201,15 @@ describe.each(['antdv', 'element-plus'] as const)('%s editable cell bridge', (pr
         await nextTick()
         expect(onSave).not.toHaveBeenCalled()
         expect(edit.activeCells.value.has(1)).toBe(true)
+        select.vm.$emit(visibleEvent, false)
+        select.vm.$emit(visibleEvent, true)
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(onSave).not.toHaveBeenCalled()
       }
       select.vm.$emit(visibleEvent, false)
       select.vm.$emit(visibleEvent, false)
       await wrapper.get('input').trigger('focusout')
-      await flushPromises()
-      expect(onSave).toHaveBeenCalledOnce()
+      await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce())
       expect(onCancel).not.toHaveBeenCalled()
       expect(onSave.mock.calls[0][0].name).toEqual(multiple ? ['After'] : 'After')
       expect(edit.activeCells.value.size).toBe(0)

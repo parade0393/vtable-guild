@@ -171,6 +171,23 @@ describe('VTable prebuilt css mode', () => {
     wrapper.unmount()
   })
 
+  it('emits box-border on th and td in both presets so virtualColumn metrics match cell border-boxes without host resets', () => {
+    for (const preset of ['antdv', 'element-plus'] as const) {
+      const wrapper = mount(VTable<DemoRow>, {
+        attachTo: document.body,
+        props: { rowKey: 'key', columns: alignColumns, dataSource },
+        global: { plugins: [createVTableGuild({ themePreset: preset })] },
+      })
+
+      const headerCells = wrapper.findAll('thead th')
+      const bodyCells = wrapper.findAll('tbody td')
+      expect(headerCells[0]?.classes()).toContain('vtg-box-border')
+      expect(bodyCells[0]?.classes()).toContain('vtg-box-border')
+
+      wrapper.unmount()
+    }
+  })
+
   it('honors scroll.x = max-content opt-in', () => {
     const wrapper = mount(VTable<DemoRow>, {
       attachTo: document.body,

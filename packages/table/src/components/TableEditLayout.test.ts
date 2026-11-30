@@ -8,7 +8,7 @@ import type {
   TableEditLayout,
   UseTableEditableOptions,
 } from '../types/editable'
-import type { ColumnType, TableBodyCellSlotProps, TableColumnsType } from '../types'
+import type { ColumnType, TableBodyCellSlotProps, TableColumnsType, TableProps } from '../types'
 import type { TableControlContext } from '../types/controls'
 import VTable from './VTable.vue'
 import VTableEditCell from './VTableEditCell.vue'
@@ -36,9 +36,11 @@ function setup(
     editIcon?: boolean
     columns?: TableColumnsType<Row>
     rows?: Row[]
+    transformCellText?: TableProps<Row>['transformCellText']
   } = {},
 ) {
-  const { cellLayout, cellErrorPlacement, editIcon, rows, ...editOptions } = options
+  const { cellLayout, cellErrorPlacement, editIcon, rows, transformCellText, ...editOptions } =
+    options
   const source = ref<Row[]>(rows ?? [{ id: 1, name: 'Before', note: '' }])
   const columns: TableColumnsType<Row> = options.columns ?? [
     {
@@ -73,7 +75,13 @@ function setup(
       return () =>
         h(
           VTable<Row>,
-          { rowKey: 'id', columns, dataSource: edit.records.value, pagination: false },
+          {
+            rowKey: 'id',
+            columns,
+            dataSource: edit.records.value,
+            pagination: false,
+            transformCellText,
+          },
           {
             bodyCell: (cell: TableBodyCellSlotProps<Row>) =>
               edit.getCell(cell) || (edit.trigger === 'click' && edit.canEditCell(cell))
@@ -101,6 +109,28 @@ function setup(
 }
 
 describe.each(['antdv', 'element-plus'] as const)('%s edit cell layout', (preset) => {
+  it.each(['click', 'manual'] as const)(
+    'keeps transformed text from the pre-edit record in the %s sizer',
+    async (trigger) => {
+      const { wrapper, edit, source } = setup(preset, {
+        trigger,
+        columns: [{ dataIndex: 'name', editor: { onValueChange: () => ({ note: 'changed' }) } }],
+        rows: [{ id: 1, name: 'A', note: 'original' }],
+        transformCellText: ({ text, record, index }) =>
+          `${index + 1}. ${String(text)} (${record.note})`,
+      })
+      const cell = wrapper.get('tbody td')
+      expect(cell.text()).toBe('1. A (original)')
+      if (trigger === 'click') await cell.get('button').trigger('click')
+      else edit.start(source.value[0])
+      await nextTick()
+      expect(cell.get(SIZER).text()).toBe('1. A (original)')
+      await cell.get('input').setValue('B')
+      expect(edit.getDraft(1)).toMatchObject({ name: 'B', note: 'changed' })
+      expect(cell.get(SIZER).text()).toBe('1. A (original)')
+    },
+  )
+
   it('stacks the control over a hidden copy of the original value by default', async () => {
     const { wrapper, edit, source } = setup(preset)
     expect(edit.layout).toBe('stable')
@@ -427,5 +457,37 @@ describe.each(['antdv', 'element-plus'] as const)('%s edit cell layout', (preset
     expect(flow.find('[data-vtg-edit-layout]').exists()).toBe(false)
     expect(flow.find('[aria-hidden="true"]').exists()).toBe(false)
     expect(flow.get('input').element.value).toBe(draft.name)
+  })
+
+  it('gives a hand-written display slot the transformed original or the current slot text', async () => {
+    const original: Row = { id: 1, name: 'A', note: 'original' }
+    const draft: Row = { ...original, name: 'B', note: 'draft' }
+    const snapshot = ref<Row | undefined>(original)
+    const wrapper = mount(VTable<Row>, {
+      props: {
+        columns: [{ dataIndex: 'name' }],
+        rowKey: 'id',
+        dataSource: [draft],
+        pagination: false,
+        transformCellText: ({ text, record }) => `${String(text)} (${record.note})`,
+      },
+      slots: {
+        bodyCell: (cell: TableBodyCellSlotProps<Row>) =>
+          h(
+            VTableEditShell<Row>,
+            { cell, original: snapshot.value },
+            {
+              default: () => h('input'),
+              display: (display: TableBodyCellSlotProps<Row>) => h('b', String(display.text)),
+            },
+          ),
+      },
+      global: { plugins: [createVTableGuild({ themePreset: preset })] },
+    })
+    wrappers.push(wrapper)
+    expect(wrapper.get(SIZER).get('b').text()).toBe('A (original)')
+    snapshot.value = undefined
+    await nextTick()
+    expect(wrapper.get(SIZER).get('b').text()).toBe('B (draft)')
   })
 })

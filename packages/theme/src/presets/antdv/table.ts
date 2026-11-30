@@ -56,7 +56,7 @@ export const antdvTableTheme = {
     groupedHeaderTh: '',
     groupedHeaderTd: '',
     th: [
-      'relative text-left font-semibold',
+      'box-border relative text-left font-semibold',
       'bg-[color:var(--vtg-table-header-bg)]',
       'text-[color:var(--vtg-table-header-color)]',
       'border-b border-[color:var(--vtg-table-border-color)]',
@@ -67,7 +67,7 @@ export const antdvTableTheme = {
       'last:before:bg-transparent',
     ].join(' '),
     td: [
-      'group/cell align-middle',
+      'box-border group/cell align-middle',
       'bg-[color:var(--vtg-table-bg)]',
       'text-[color:var(--vtg-table-text-color)]',
       'border-b border-[color:var(--vtg-table-border-color)]',

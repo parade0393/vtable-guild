@@ -34,6 +34,8 @@ export interface TableControlCellEditOptions {
 export interface TableControlCellEditBridge {
   /** True while mounting and focusing a newly activated editor that requests an open popup. */
   autoOpen?: boolean
+  /** The host has requested a close and may still publish a value as focus leaves. */
+  closingPopup?: boolean
   commit: (reason?: TableControlCellCommitReason) => void
   cancel: () => void
   /** Track host popup open state so popup Esc / internal focus transfers do not prematurely commit or cancel. */

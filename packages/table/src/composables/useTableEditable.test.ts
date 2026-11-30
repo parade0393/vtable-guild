@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, ref, watch } from 'vue'
+import { effectScope, ref, shallowRef, watch } from 'vue'
+import type { MaybeRefOrGetter } from 'vue'
 import { useTableEditable } from './useTableEditable'
 import type { ColumnType, CustomRenderContext } from '../types/column'
 
@@ -360,7 +361,7 @@ describe('click-triggered cell editing', () => {
 
   function setupClickEdit(
     initialRows: UserRow[],
-    columns: ColumnType<UserRow>[],
+    columns: MaybeRefOrGetter<ColumnType<UserRow>[]>,
     extra: Record<string, unknown> = {},
   ) {
     const scope = effectScope()
@@ -566,6 +567,101 @@ describe('click-triggered cell editing', () => {
     { key: 'email', dataIndex: 'email', editor: {} },
   ]
   const user = { id: 1, name: 'Alice', email: 'broken' }
+
+  it('validates the same keyed field with its replacement rule and equivalent path', async () => {
+    const oldRule = vi.fn()
+    const newRule = vi.fn(() => 'New rule failed')
+    const name = { key: 'name', dataIndex: 'name', editor: { validate: oldRule } }
+    const columns = shallowRef<ColumnType<UserRow>[]>([name])
+    const { edit, onSave } = setupClickEdit([user], columns)
+    await edit.startCell(user, name)
+
+    const replacement = { ...name, dataIndex: ['name'], editor: { validate: newRule } }
+    columns.value = [replacement]
+    const field = edit.getCell({ record: user, column: replacement })!
+    field.onChange('Bob')
+    expect(await edit.commitCell(1)).toBe(false)
+    expect(newRule).toHaveBeenCalledWith('Bob', expect.objectContaining({ column: replacement }))
+    expect(oldRule).not.toHaveBeenCalled()
+    expect(edit.errors.value.get(1)?.fields).toEqual({ name: 'New rule failed' })
+    expect(edit.getDraft(1)?.name).toBe('Bob')
+    expect(onSave).not.toHaveBeenCalled()
+
+    const acceptingRule = vi.fn()
+    const email = clickColumns[1]
+    columns.value = [{ ...name, editor: { validate: acceptingRule } }, email]
+    expect(await edit.startCell(user, email)).toBe(true)
+    expect(acceptingRule).toHaveBeenCalledOnce()
+    expect(onSave).toHaveBeenCalledOnce()
+  })
+
+  it('distinguishes implicit column keys for a scalar and a singleton path to the same field', async () => {
+    const scalar = { dataIndex: 'name', editor: { validate: vi.fn(() => 'Wrong column') } }
+    const path = { dataIndex: ['name'], editor: { validate: vi.fn() } }
+    const { edit, onSave } = setupClickEdit([user], [scalar, path])
+    await edit.startCell(user, path)
+
+    expect(edit.activeCells.value.get(1)?.columnKey).toBe('path:["name"]')
+    expect(edit.getCell({ record: user, column: scalar })).toBeUndefined()
+    edit.getCell({ record: user, column: path })!.onChange('Bob')
+    expect(await edit.commitCell(1)).toBe(true)
+    expect(scalar.editor.validate).not.toHaveBeenCalled()
+    expect(path.editor.validate).toHaveBeenCalledOnce()
+    expect(onSave).toHaveBeenCalledOnce()
+  })
+
+  it.each(['column', 'editor', 'editor set to false'])(
+    'cancels cell commits and preserves borrowed row drafts when the %s is removed',
+    async (removed) => {
+      const [name, email] = clickColumns
+      const columns = shallowRef<ColumnType<UserRow>[]>(clickColumns)
+      const other = { ...user, id: 2 }
+      const { edit, onSave, dataSource } = setupClickEdit([user, other], columns)
+      edit.start(other)
+      edit.setDraft(2, { email: 'in-progress' })
+      for (const record of [user, other]) {
+        await edit.startCell(record, name)
+        edit.getCell({ record, column: name })!.onChange('Bob')
+      }
+      const replacement = { ...name, editor: removed === 'editor' ? undefined : (false as const) }
+      columns.value = removed === 'column' ? [email] : [replacement, email]
+
+      expect(await edit.commitCell(1)).toBe(true)
+      expect(await edit.commitCell(2)).toBe(true)
+      expect(onSave).not.toHaveBeenCalled()
+      expect(edit.activeCells.value.size).toBe(0)
+      expect(edit.getDraft(1)).toBeUndefined()
+      expect(edit.getDraft(2)).toEqual({ ...other, email: 'in-progress' })
+      expect(dataSource.value).toEqual([user, other])
+    },
+  )
+
+  it.each(['commit', 'switch'])(
+    'discards an edit when its key is rebound from a literal field to a nested path (%s)',
+    async (action) => {
+      const row = { ...user, 'profile.name': 'Literal', profile: { name: 'Nested' } }
+      const name = { key: 'label', dataIndex: 'profile.name', editor: {} }
+      const nested = { ...name, dataIndex: ['profile', 'name'], editor: { validate: vi.fn() } }
+      const columns = shallowRef<ColumnType<UserRow>[]>([name])
+      const { edit, onSave } = setupClickEdit([row], columns, { dataSource: undefined })
+      await edit.startCell(row, name)
+      edit.getCell({ record: row, column: name })!.onChange('')
+      const displayed = edit.records.value[0]
+      columns.value = [nested]
+      expect(edit.getCell({ record: displayed, column: nested })).toBeUndefined()
+
+      if (action === 'commit') {
+        expect(await edit.commitCell(1)).toBe(true)
+        expect(edit.activeCells.value.size).toBe(0)
+      } else {
+        expect(await edit.startCell(displayed, nested)).toBe(true)
+        expect(edit.getCell({ record: displayed, column: nested })?.value).toBe('Nested')
+        expect(edit.getDraft(1)).toEqual(row)
+      }
+      expect(onSave).not.toHaveBeenCalled()
+      expect(nested.editor.validate).not.toHaveBeenCalled()
+    },
+  )
 
   it.each([false, true])(
     'switches using the accepted record without a controlled source (prior blur %s)',

@@ -220,9 +220,15 @@ function createControls(host: TableControlComponents, element: boolean): TableCo
     const renderer: TableControlRenderer = (context) => {
       const component = range && !element ? host.RangePicker : host.DatePicker
       if (!component) throw new Error('Ant Design Vue range fields require RangePicker')
+      // RangePicker discards its typed text if an outside mousedown closes it before blur.
+      const keepOpen =
+        !element &&
+        type === 'daterange' &&
+        context.cellEdit?.closingPopup &&
+        context.fieldProps.open === undefined
       return control(
         component,
-        context,
+        keepOpen ? { ...context, fieldProps: { ...context.fieldProps, open: true } } : context,
         element
           ? { type, valueFormat: format }
           : { valueFormat: format, ...(type.includes('time') ? { showTime: true } : {}) },

@@ -18,7 +18,7 @@ import { createTableEdit } from './useTableEdit'
 import { createRecordCloner } from '../utils/snapshot'
 import { stateEqual } from '../utils/stateEqual'
 import { equalClonedDrafts } from '../utils/draftEqual'
-import { getField, setField } from '../utils/fieldPath'
+import { fieldPath, getField, setField } from '../utils/fieldPath'
 import TableEditableCell from '../components/TableEditableCell'
 import { valueEnumEntries } from '../utils/valueEnum'
 
@@ -27,13 +27,12 @@ type DisplayCell = TableBodyCellSlotProps<Record<string, unknown>>
 interface ActiveCellSession<T extends object> {
   key: Key
   columnKey: Key
-  column: ColumnType<T>
-  name: string
+  path: string[]
   ownsDraft: boolean
   baselineDraft: T
   baselineRevision: number
   activationToken: number
-  failedRevision?: number
+  failedCommit?: { revision: number; validate: TableColumnEditor<T>['validate'] }
 }
 
 interface PendingCommit<T extends object> {
@@ -61,6 +60,15 @@ function getEditorColumnKey<T extends object>(column: ColumnType<T>): Key | unde
   return Array.isArray(column.dataIndex)
     ? `path:${JSON.stringify(column.dataIndex)}`
     : `key:${String(column.dataIndex)}`
+}
+
+function matchesColumn<T extends object>(session: ActiveCellSession<T>, column: ColumnType<T>) {
+  if (column.dataIndex === undefined || session.columnKey !== getEditorColumnKey(column))
+    return false
+  const path = fieldPath(column.dataIndex)
+  return (
+    path.length === session.path.length && path.every((part, i) => String(part) === session.path[i])
+  )
 }
 
 /** Optional column-to-editor wiring on top of the same useTableEdit row state. */
@@ -230,15 +238,30 @@ export function useTableEditable<T extends object>(
       return true
     }
 
-    if (reason !== 'explicit' && current.failedRevision === revision) {
+    const column = fields().find((field) => matchesColumn(session, field))
+    const fieldRule = column?.editor ? column.editor.validate : undefined
+    if (
+      column &&
+      reason !== 'explicit' &&
+      current.failedCommit?.revision === revision &&
+      current.failedCommit.validate === fieldRule
+    ) {
       return false
     }
 
     const promise = (async () => {
+      if (!column) {
+        // Switching from a removed or rebound editor must start from the pre-edit record,
+        // even if the caller passed the draft that was still displayed when clicked.
+        const original = peekOriginal(key)
+        if (!(await cancelCell(key))) return false
+        return original ?? true
+      }
+
       if (revision === session.baselineRevision || sameDraft(currentDraft, session.baselineDraft)) {
         const closed = !session.ownsDraft || (await edit.cancel(key))
         if (closed) clearSession(session)
-        else updateSession(session, { failedRevision: revision })
+        else updateSession(session, { failedCommit: { revision, validate: fieldRule } })
         return closed
       }
 
@@ -246,13 +269,13 @@ export function useTableEditable<T extends object>(
       const saved = await edit.save(key, {
         validate: (draft, state) => {
           signal = state.signal
-          return validateFields(draft, state, [session.column])
+          return validateFields(draft, state, [column])
         },
         validateRemaining: (draft, state) =>
           validateFields(
             draft,
             state,
-            fields().filter((column) => getEditorColumnKey(column) !== session.columnKey),
+            fields().filter((field) => !matchesColumn(session, field)),
           ),
         validateRow: options.validate,
       })
@@ -264,7 +287,7 @@ export function useTableEditable<T extends object>(
       if (!edit.isEditing(key)) {
         clearSession(session)
       } else if (signal && !signal.aborted) {
-        updateSession(session, { failedRevision: revision })
+        updateSession(session, { failedCommit: { revision, validate: fieldRule } })
       }
       return false
     })()
@@ -280,15 +303,14 @@ export function useTableEditable<T extends object>(
 
   async function commitCell(key: Key, column?: ColumnType<T>): Promise<boolean> {
     const session = sessions.value.get(key)
-    if (column && session?.columnKey !== getEditorColumnKey(column)) return true
+    if (column && session && !matchesColumn(session, column)) return true
     return (await runCommitCell(session, 'explicit')) !== false
   }
 
   async function cancelCell(key: Key, column?: ColumnType<T>): Promise<boolean> {
     const session = sessions.value.get(key)
     if (!session) return false
-    const expectedColumnKey = column ? getEditorColumnKey(column) : undefined
-    if (expectedColumnKey !== undefined && session.columnKey !== expectedColumnKey) return false
+    if (column && !matchesColumn(session, column)) return false
 
     if (session.ownsDraft) {
       const cancelled = await edit.cancel(key)
@@ -315,7 +337,7 @@ export function useTableEditable<T extends object>(
     let savedRecord: T | undefined
     const version = activationVersion
     const currentSession = sessions.value.get(key)
-    if (currentSession?.columnKey === columnKey && edit.isEditing(key)) return true
+    if (currentSession && matchesColumn(currentSession, column) && edit.isEditing(key)) return true
 
     // Wait for any in-flight commit or save on the target row before switching.
     const rowPending = pendingCommits.get(key)
@@ -331,7 +353,7 @@ export function useTableEditable<T extends object>(
 
     // Commit another active cell in the same row before switching to the new column.
     const sameRowSession = sessions.value.get(key)
-    if (sameRowSession && sameRowSession.columnKey !== columnKey) {
+    if (sameRowSession && !matchesColumn(sameRowSession, column)) {
       const result = await runCommitCell(sameRowSession, 'switch')
       if (version !== activationVersion || result === false) return false
       if (result !== true) savedRecord = result
@@ -371,8 +393,7 @@ export function useTableEditable<T extends object>(
     sessions.value = new Map(sessions.value).set(key, {
       key,
       columnKey,
-      column,
-      name: getFieldName(column),
+      path: fieldPath(column.dataIndex).map(String),
       ownsDraft,
       baselineDraft: clone(draft),
       baselineRevision,
@@ -387,10 +408,9 @@ export function useTableEditable<T extends object>(
     const editor = cell.column.editor
     if (!draft || !editor || cell.column.dataIndex === undefined) return
 
-    const columnKey = getEditorColumnKey(cell.column)
     const session = sessions.value.get(key)
     if (trigger !== 'manual') {
-      if (!session || session.columnKey !== columnKey) return
+      if (!session || !matchesColumn(session, cell.column)) return
     }
 
     const field = context(cell.column, draft, {
@@ -501,21 +521,12 @@ export function useTableEditable<T extends object>(
    * The cell as it was displayed before editing. Drafts are merged into `records`, so the
    * cell passed to bodyCell follows every keystroke and cannot size the hidden layer.
    */
-  function displayCell(cell: Pick<CustomRenderContext<T>, 'record' | 'column' | 'index'>) {
-    const key = keyOf(cell.record)
+  function getDisplayRecord(key: Key) {
     const session = sessions.value.get(key)
     // A cell opened on a row that was already being edited displayed the draft of that moment.
-    const record =
-      session && !session.ownsDraft
-        ? session.baselineDraft
-        : (peekOriginal(key) ?? session?.baselineDraft)
-    if (!record || cell.column.dataIndex === undefined) return undefined
-    return {
-      text: getField(record, cell.column.dataIndex),
-      record,
-      index: cell.index,
-      column: cell.column,
-    }
+    return session && !session.ownsDraft
+      ? session.baselineDraft
+      : (peekOriginal(key) ?? session?.baselineDraft)
   }
 
   function save(key: Key) {
@@ -566,7 +577,7 @@ export function useTableEditable<T extends object>(
   const activeCells = computed<ReadonlyMap<Key, TableEditableActiveCell>>(() => {
     const result = new Map<Key, TableEditableActiveCell>()
     for (const [key, session] of sessions.value) {
-      result.set(key, { key, columnKey: session.columnKey, name: session.name })
+      result.set(key, { key, columnKey: session.columnKey, name: session.path.join('.') })
     }
     return result
   })
@@ -592,6 +603,7 @@ export function useTableEditable<T extends object>(
       const field = getCell(cell)
       if (!field) return undefined
       const stable = (renderOptions?.layout ?? layout) === 'stable'
+      const original = stable ? getDisplayRecord(field.key) : undefined
       return h(TableEditableCell, {
         context: field,
         controls: toValue(options.controls),
@@ -600,7 +612,8 @@ export function useTableEditable<T extends object>(
         errorPlacement: renderOptions?.errorPlacement ?? errorPlacement,
         ...(stable
           ? {
-              displayCell: displayCell(cell) as DisplayCell | undefined,
+              displayCell: original ? (cell as unknown as DisplayCell) : undefined,
+              original: original as Record<string, unknown> | undefined,
               sizer: renderOptions?.sizer as ((cell: DisplayCell) => VNodeChild) | undefined,
               // A cell trigger copy already has the height of the display state.
               strut: trigger === 'manual',

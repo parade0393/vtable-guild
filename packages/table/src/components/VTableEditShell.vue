@@ -1,12 +1,11 @@
 <script setup lang="ts" generic="TRecord extends object = Record<string, unknown>">
-import { computed, h, type VNodeChild } from 'vue'
+import { h, type VNodeChild } from 'vue'
 import type {
   TableEditCellUiSlots,
   TableEditErrorPlacement,
   TableEditLayout,
 } from '../types/editable'
 import type { TableBodyCellSlotProps } from '../types/table'
-import { getField } from '../utils/fieldPath'
 import TableEditFrame from './TableEditFrame'
 
 type DisplayCell = TableBodyCellSlotProps<Record<string, unknown>>
@@ -43,25 +42,14 @@ const slots = defineSlots<{
   display?: (props: TableBodyCellSlotProps<TRecord>) => VNodeChild
 }>()
 
-// A draft bound to the row follows every keystroke, so the hidden layer reads the original.
-const displayCell = computed<TableBodyCellSlotProps<TRecord>>(() => {
-  const { cell, original } = props
-  if (!original || original === cell.record) return cell
-  return {
-    ...cell,
-    record: original,
-    text:
-      cell.column.dataIndex === undefined ? cell.text : getField(original, cell.column.dataIndex),
-  }
-})
-
 const Frame = () =>
   h(
     TableEditFrame,
     {
       ui: props.ui as Record<string, string> | undefined,
       layout: props.layout,
-      displayCell: displayCell.value as unknown as DisplayCell,
+      displayCell: props.cell as unknown as DisplayCell,
+      original: props.original as Record<string, unknown> | undefined,
       sizer: slots.display as ((cell: DisplayCell) => VNodeChild) | undefined,
       // A hand-written editor may open on a row whose cells are all empty.
       strut: true,
