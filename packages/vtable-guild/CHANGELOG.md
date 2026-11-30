@@ -1,5 +1,65 @@
 # @vtable-guild/vtable-guild
 
+## 3.0.0
+
+### Major Changes
+
+- [`ca52b8a`](https://github.com/parade0393/vtable-guild/commit/ca52b8a25d1399fd3b169e971d1440748233c0b7) Thanks [@parade0393](https://github.com/parade0393)! - Release VTable Guild 3.0 as the stable version of the features developed in the 2.9 alpha series. It brings schema queries and LightFilter, remote request orchestration, persisted column settings, lazy tree loading, and row and cell editing. Click-to-edit is opt-in and supports keyboard interaction, validation, and customizable editors in both presets.
+
+  When upgrading from 2.8.1, review custom filters, selection callbacks, and boolean cell rendering. `clearFilters()` submits by default, `selectedRows` follows selected-key order, and default boolean cells render `true` or `false` as text. Projects upgrading from an early alpha should also review the query layout and `search` field configuration.
+
+  See the [2.x to 3.x migration guide](https://parade0393.github.io/vtable-guild/en/guide/migration-v2-to-v3) for changes and upgrade examples.
+
+### Minor Changes
+
+- [#57](https://github.com/parade0393/vtable-guild/pull/57) [`c83d1ba`](https://github.com/parade0393/vtable-guild/commit/c83d1ba6a2821b91495a1a87aa59cf0697057d88) Thanks [@parade0393](https://github.com/parade0393)! - Add schema query and form components, inline row editing, dictionaries, batch controls, and request polling APIs.
+
+- [`ae61d9b`](https://github.com/parade0393/vtable-guild/commit/ae61d9bae550fb1c0611252d8db9a93897676fb1) Thanks [@parade0393](https://github.com/parade0393)! - Make `light` the default schema query layout. Fields use compact, configurable control widths, and the actions follow the fields. Set `layout="form"` to keep the responsive grid. Queries that already pass `autoSubmit` and omit `layout` now submit on field changes. Automatic submission still requires `autoSubmit`.
+
+  Export `TableBuiltinControlValueType` and `TableControlValueType` for built-in control suggestions and custom registry keys in schema queries and editable columns.
+
+- [#53](https://github.com/parade0393/vtable-guild/pull/53) [`677051d`](https://github.com/parade0393/vtable-guild/commit/677051de58f84319fce252ebacc6c53a3acb665b) Thanks [@parade0393](https://github.com/parade0393)! - - 新增 `manual` 服务端模式与 `useTableRequest` 请求编排：显式跳过本地排序 / 筛选 / 分页，组合式函数提供竞态安全的加载、防抖、刷新与远程末页回退。
+  - 新增 `VTableSelectionAlert` 批量操作提示条，外观对齐 React ProTable 现行样式，支持跨页 keys 计数、受控清空与自定义操作插槽。
+  - 新增列展示能力：`copyable` 复制、表头 `tooltip` 说明、`valueEnum` 枚举映射（可联动生成筛选项与状态点）与表级 `columnEmptyText` 空值占位。
+  - 列设置面板支持逐列锁定（`disable`）、`hideInSetting`、固定左右与顶层拖拽换序；新增 `useColumnState` 列偏好持久化。
+  - 工具栏新增受控搜索框与 `filter` / `extra` 插槽，支持 `multipleLine` 多行布局。
+  - antd 对齐：`expandIconColumnIndex`、`expandColumnTitle`、`loading.delay / wrapperClassName`、`showSorterTooltip` 配置对象与 `clearFilters` 受控提交语义。
+  - 行为变化：布尔 `false` 单元格由空白改为渲染 `false`；列设置面板默认启用固定与拖拽入口（`options: { fixed: false, draggable: false }` 可关闭）；`clearFilters()` 无参调用默认立即提交。
+
+- [#55](https://github.com/parade0393/vtable-guild/pull/55) [`e633ad6`](https://github.com/parade0393/vtable-guild/commit/e633ad62a17c7755d2231b997a8e140c65d70ba2) Thanks [@parade0393](https://github.com/parade0393)! - Add ProTable-style query submission, editable row drafts and validation, field renderer registries, lazy tree loading with retries, and public table scroll methods.
+
+- [`eeeefa3`](https://github.com/parade0393/vtable-guild/commit/eeeefa32ffa21c86b9e95c772c21cfa2fde47703) Thanks [@parade0393](https://github.com/parade0393)! - Redesign the alpha schema query API around `layoutType="QueryFilter"` and `layoutType="LightFilter"`. QueryFilter is the default and uses the query container width, `span`, and field `colSize` to lay out and collapse a responsive search form. LightFilter uses filter chips with popups and groups `secondary` fields under More filters. Both modes use the existing `useTableQuery` state and control factories for Ant Design Vue and Element Plus.
+
+  Replace `layout="form"` with `layoutType="QueryFilter"` or omit the mode prop. `layout` now sets the form direction. `layoutType="LightFilter"` applies popup filters on selection or confirmation. Rename column `query` to `search` and use `preserve` to control whether hidden and collapsed fields are included in request parameters. The new collapse options replace `collapsedCount` and `collapsible`. Popup interaction now determines submission timing for LightFilter, replacing `autoSubmit` and `debounceTime`.
+
+  LightFilter evaluates dependent field visibility against pending popup edits and submits newly revealed fields together on confirmation. Time, date-time and date-time-range controls wait for footer confirmation so intermediate selections do not submit early. Ant Design Vue tags mode stays open after each selection, like multiple mode.
+
+- [`67cffb8`](https://github.com/parade0393/vtable-guild/commit/67cffb88f354ed8c25ab0ea32f36256a1141cc08) Thanks [@parade0393](https://github.com/parade0393)! - Improve column settings with full-row drag reordering, before/after insertion indicators, and configurable drag-state theme slots and spacing for both presets.
+
+  Add keyboard navigation, focus management, menu semantics, and localized labels to bulk selection controls. Localize detail-row expand buttons and preserve selection announcements when using a custom selection alert info slot.
+
+- [#67](https://github.com/parade0393/vtable-guild/pull/67) [`27db37e`](https://github.com/parade0393/vtable-guild/commit/27db37e3fe19dbd85610850d10e3d27160fecbbb) Thanks [@parade0393](https://github.com/parade0393)! - - 工具栏全屏只需 `options.fullScreen`：`VTableToolbar` 位于 `VTable` 的 `title` / `footer` 插槽内时默认以表格根元素为全屏目标，`fullscreenTarget` 仍可指定其他元素并优先生效。表格根元素全屏时自带背景与滚动。
+  - 浏览器全屏时，筛选菜单、选择菜单、页大小菜单、列设置面板与 Tooltip 默认挂载到全屏元素内，不再被全屏层遮住；显式的 `getPopupContainer` 不受影响。
+  - Tooltip 在首选方向空间不足、对侧放得下时自动翻转。
+  - 工具栏搜索草稿改为可选受控：不绑定 `v-model:search-value` 时由组件持有草稿，`search` 事件始终带上提交的关键词。
+  - 行为变化：点击搜索清空图标在 `clearSearch` 之后额外触发 `search('')`。同时在两个事件里发起请求的业务，保留 `search` 中的处理即可。
+
+### Patch Changes
+
+- [#64](https://github.com/parade0393/vtable-guild/pull/64) [`00099a1`](https://github.com/parade0393/vtable-guild/commit/00099a1f7adef72abba1ee7adc11aa47761109ee) Thanks [@parade0393](https://github.com/parade0393)! - Center Antdv header titles against the full cell width while keeping sorting and filtering controls at their original right edge. Balance the measured control width so custom filter icons and truncated titles remain aligned without overlapping controls.
+
+- [#60](https://github.com/parade0393/vtable-guild/pull/60) [`7db2b41`](https://github.com/parade0393/vtable-guild/commit/7db2b416ee971c1c07409b4f539e41c9ccc4365f) Thanks [@parade0393](https://github.com/parade0393)! - Fix dynamic table slots and callbacks so empty, body, header and filter content update without remounting the table. Keep custom filter dismissal working when its slot changes, and apply replacement cell transformers and popup containers immediately.
+
+  Export the seven column settings, toolbar and progress icons from the aggregate package root. Internal workspace packages remain private and are not published separately.
+
+- [#62](https://github.com/parade0393/vtable-guild/pull/62) [`eebf8d4`](https://github.com/parade0393/vtable-guild/commit/eebf8d4fbcca664bdf40ddd4292a37e5195293a5) Thanks [@parade0393](https://github.com/parade0393)! - Fix Element Plus header alignment for plain, sortable, and filterable columns. Center Antdv titles against the complete cell width for columns with `align: 'center'`, keeping sorting and filtering controls at their original right edge and usable when long headers are truncated.
+
+  Preserve body-cell center and right alignment when ellipsis tooltips are enabled in either preset.
+
+- [`e974fb3`](https://github.com/parade0393/vtable-guild/commit/e974fb3313d9a570ff85d293f6e8dda7f16f887b) Thanks [@parade0393](https://github.com/parade0393)! - Unify filter, selection, column settings, density, and page-size popups with shared positioning, transitions, and preset tokens.
+
+  Preserve visible overflow in custom popup containers and keep Escape local to the active popup while restoring trigger focus. Support keyboard activation of filter triggers.
+
 ## 2.9.0-alpha.9
 
 ### Minor Changes

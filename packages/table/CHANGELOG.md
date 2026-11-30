@@ -1,5 +1,14 @@
 # @vtable-guild/table
 
+## 2.0.4
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @vtable-guild/core@2.0.4
+  - @vtable-guild/icons@1.0.3
+  - @vtable-guild/theme@2.0.4
+
 ## 2.0.3
 
 ### Patch Changes

@@ -1,5 +1,7 @@
 # @vtable-guild/icons
 
+## 1.0.3
+
 ## 1.0.0
 
 ### Minor Changes
