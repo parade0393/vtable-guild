@@ -376,8 +376,7 @@ function saveAll(fixture: Fixture) {
           <p class="play-kicker">Edit layout stability</p>
           <h1>编辑态布局稳定性</h1>
           <p class="play-summary">
-            进入和退出编辑时，列宽不应重新分配，行高不应变化。每个场景一张独立的表，
-            测量方法和基线数据见 docs/edit-layout-stability-validation.md。
+            进入和退出编辑时，列宽不应重新分配，行高不应变化。每个场景一张独立的表。
           </p>
         </div>
       </section>
