@@ -88,7 +88,7 @@ git push origin master
 ## CI 自动发布流程
 
 ```
-push to master or release/2.x
+push to master
     │
     ▼
 .github/workflows/ci.yml
@@ -115,9 +115,8 @@ push to master or release/2.x
 **关键点：**
 
 - Release workflow 只处理 `master` 和 `release/2.x` 的同仓库 push CI 成功事件
-- 每次触发后，changesets/action 会做二选一：
-  - 存在待消费的 changeset → **打开或更新对应分支的 Release PR**
-  - Release PR 被合并 → **执行发布**（消费 changeset，推送到 npm）
+- `master` 的 Release workflow 会打开或更新版本 PR，版本 PR 合并后发布到 `latest`
+- `release/2.x` 的 push CI 在校验通过后用该次 push 的 SHA 生成版本 PR。版本 PR 合并并通过 CI 后，Release workflow 从该次 CI 的提交发布到 `legacy-2`
 - 发布通过 npm Trusted Publisher 的 OIDC 认证完成，不需要 `NPM_TOKEN`
 - Trusted Publisher 会自动生成 npm provenance 供应链签名
 - 开发者唯一需要做的就是：**合并 Release PR**
@@ -128,7 +127,7 @@ push to master or release/2.x
 
 1. 在 `release/2.x` 上创建缺陷修复 PR。两条分支都有的问题，可以在 3.x 修复后回移兼容部分。
 2. 为影响 npm 包的修复创建 `patch` changeset。修改 2.x 说明或在线示例时，在同一分支更新 `site/`。
-3. 合并修复 PR 后，检查自动创建的 Release PR 目标为 `release/2.x`，版本为 `2.8.x`。通过 CI 后合并 Release PR。
+3. 合并修复 PR 后，`release/2.x` 的 push CI 会在校验通过后创建或更新 Release PR。检查 PR 目标为 `release/2.x`、版本为 `2.8.x`，通过 CI 后合并。
 
 2.x 补丁发布到 `legacy-2`。如果首次切换 3.x 时要让现有 2.8.1 立即可通过该标签安装，由有 npm 包权限的维护者为已发布版本添加标签：
 

@@ -49,7 +49,24 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Maintenance version PRs are prepared by the push CI with its own SHA.
+      - name: Check maintenance changesets
+        if: env.RELEASE_BRANCH == 'release/2.x'
+        id: maintenance_changesets
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs'
+          import { createRequire } from 'node:module'
+
+          const require = createRequire(import.meta.url)
+          const fromChangesets = createRequire(require.resolve('@changesets/cli/package.json'))
+          const { default: readChangesets } = fromChangesets('@changesets/read')
+          const changesets = await readChangesets(process.cwd())
+          appendFileSync(process.env.GITHUB_OUTPUT, `pending=${changesets.length > 0}\n`)
+          NODE
+
       - name: Create release PR or publish
+        if: env.RELEASE_BRANCH == 'master' || steps.maintenance_changesets.outputs.pending == 'false'
         id: changesets
         uses: changesets/action@v1
         with:
