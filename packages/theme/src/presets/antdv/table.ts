@@ -75,14 +75,19 @@ export const antdvTableTheme = {
       'flex items-center justify-center',
       'bg-[color:var(--vtg-table-loading-overlay-bg)]',
     ].join(' '),
-    headerCellInner: 'flex items-center',
-    bodyCellEllipsis: 'block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap',
+    // A non-interactive left spacer balances the actual trailing controls. The
+    // title stays centered in the full cell while the icons keep their right edge.
+    headerCellInner:
+      "flex min-w-0 items-center [&[data-align=center]]:before:content-[''] [&[data-align=center]]:before:shrink-0 [&[data-align=center]]:before:w-[var(--vtg-header-title-spacer,0px)]",
+    // Tooltip's block trigger is flex; fill it so the inherited text-align applies.
+    bodyCellEllipsis: 'block flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap',
 
     // ---- 排序相关 ----
     thSortable: 'cursor-pointer select-none hover:bg-[color:var(--vtg-table-header-sort-hover-bg)]',
     thSorted: 'bg-[color:var(--vtg-table-header-sort-bg)] before:!bg-transparent',
     tdSorted: 'bg-[color:var(--vtg-table-body-sort-bg)]',
-    sortButton: 'inline-flex flex-col items-center justify-center text-xs leading-none ml-1',
+    sortButton:
+      'inline-flex shrink-0 flex-col items-center justify-center text-xs leading-none ml-1',
     sortIconDown: '-mt-[0.225em]',
     sortAreaOuter: 'flex flex-auto min-w-0',
     sortAreaWrapper: 'flex flex-auto items-center justify-between min-w-0',
