@@ -1,5 +1,11 @@
 # @vtable-guild/vtable-guild
 
+## 3.0.1
+
+### Patch Changes
+
+- [`24e3297`](https://github.com/parade0393/vtable-guild/commit/24e3297d8441d985a3b61218357d7c224c5052d1) Thanks [@parade0393](https://github.com/parade0393)! - Exclude test, spec, bench, typecheck, and declaration files when scanning sources for prebuilt Tailwind 3 CSS utilities so template placeholders and test-only classes are not emitted into published CSS.
+
 ## 3.0.0
 
 ### Major Changes
