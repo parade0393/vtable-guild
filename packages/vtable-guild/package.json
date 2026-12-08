@@ -93,6 +93,7 @@
     "@vtable-guild/icons": "workspace:*",
     "@vtable-guild/table": "workspace:*",
     "@vtable-guild/theme": "workspace:*",
+    "lightningcss": "^1.30.2",
     "postcss": "^8.5.6",
     "tailwindcss3": "npm:tailwindcss@^3.4.19"
   },

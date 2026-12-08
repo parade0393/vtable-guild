@@ -180,6 +180,9 @@ importers:
       '@vtable-guild/theme':
         specifier: workspace:*
         version: link:../theme
+      lightningcss:
+        specifier: ^1.30.2
+        version: 1.30.2
       postcss:
         specifier: ^8.5.6
         version: 8.5.6

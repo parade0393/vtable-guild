@@ -17,6 +17,13 @@ const sourceDir = resolve(packageRoot, '../theme/css')
 const distTargetDir = resolve(packageRoot, 'dist/css')
 const packageTargetDir = resolve(packageRoot, 'css')
 const classPrefix = (process.env.VTG_CLASS_PREFIX ?? 'vtg').trim().replace(/-+$/, '') || 'vtg'
+const sourceDirs = [
+  resolve(packageRoot, 'src'),
+  resolve(packageRoot, '../core/src'),
+  resolve(packageRoot, '../icons/src'),
+  resolve(packageRoot, '../table/src'),
+  resolve(packageRoot, '../theme/src'),
+]
 
 function toPosixPath(path) {
   return path.replaceAll('\\', '/')
@@ -27,9 +34,13 @@ function listSourceFiles(dir) {
   for (const entry of readdirSync(dir)) {
     const file = resolve(dir, entry)
     const stat = statSync(file)
-    if (stat.isDirectory()) {
+    if (stat.isDirectory() && !['__tests__', '__mocks__', '__fixtures__'].includes(entry)) {
       result.push(...listSourceFiles(file))
-    } else if (/\.(ts|tsx|js|jsx|vue)$/.test(entry)) {
+    } else if (
+      stat.isFile() &&
+      /\.(ts|tsx|js|jsx|vue)$/.test(entry) &&
+      !/\.(test|spec|bench|typecheck|d)\.[^.]+$/.test(entry)
+    ) {
       result.push(file)
     }
   }
@@ -74,24 +85,14 @@ function prefixClassCandidate(candidate) {
   return parts.join(':')
 }
 
-function buildPrefixedRawContent() {
-  const sourceDirs = [
-    resolve(packageRoot, 'src'),
-    resolve(packageRoot, '../core/src'),
-    resolve(packageRoot, '../icons/src'),
-    resolve(packageRoot, '../table/src'),
-    resolve(packageRoot, '../theme/src'),
-  ]
-
+function buildPrefixedRawContent(sourceFiles) {
   const candidates = new Set()
-  for (const dir of sourceDirs) {
-    for (const file of listSourceFiles(dir)) {
-      const content = readFileSync(file, 'utf8')
-      for (const match of content.matchAll(/[!A-Za-z0-9_:/.[\]()%,#>&=*+-]+/g)) {
-        const candidate = match[0]
-        candidates.add(candidate)
-        candidates.add(prefixClassCandidate(candidate))
-      }
+  for (const file of sourceFiles) {
+    const content = readFileSync(file, 'utf8')
+    for (const match of content.matchAll(/[!A-Za-z0-9_:/.[\]()%,#>&=*+-]+/g)) {
+      const candidate = match[0]
+      candidates.add(candidate)
+      candidates.add(prefixClassCandidate(candidate))
     }
   }
 
@@ -234,19 +235,18 @@ async function buildTailwind3Utilities() {
     import('tailwindcss3'),
   ])
 
+  // Test assertions can contain template placeholders that are not runtime class names.
+  // Use the same runtime-only source list for Tailwind and the prefixed candidates.
+  const sourceFiles = sourceDirs.flatMap(listSourceFiles)
   const content = [
     resolve(packageRoot, 'dist/**/*.{js,mjs}'),
-    resolve(packageRoot, 'src/**/*.{ts,tsx,js,jsx,vue}'),
     resolve(packageRoot, '../core/dist/**/*.{js,mjs}'),
-    resolve(packageRoot, '../core/src/**/*.{ts,tsx,js,jsx,vue}'),
     resolve(packageRoot, '../icons/dist/**/*.{js,mjs}'),
-    resolve(packageRoot, '../icons/src/**/*.{ts,tsx,js,jsx,vue}'),
     resolve(packageRoot, '../table/dist/**/*.{js,mjs}'),
-    resolve(packageRoot, '../table/src/**/*.{ts,tsx,js,jsx,vue}'),
     resolve(packageRoot, '../theme/dist/**/*.{js,mjs}'),
-    resolve(packageRoot, '../theme/src/**/*.{ts,tsx,js,jsx,vue}'),
+    ...sourceFiles,
   ].map(toPosixPath)
-  content.push({ raw: buildPrefixedRawContent(), extension: 'html' })
+  content.push({ raw: buildPrefixedRawContent(sourceFiles), extension: 'html' })
 
   const config = {
     content,
